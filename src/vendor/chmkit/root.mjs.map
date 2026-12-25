@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/browser-root.ts"],
+  "sourcesContent": ["export * from './browser';\n// Conditional root imports must keep the same default facade as the Node entry.\nexport { CHMKit as default } from './browser';\n"],
+  "mappings": ";;;;;;;;;;;;;AAAA;",
+  "names": []
+}
