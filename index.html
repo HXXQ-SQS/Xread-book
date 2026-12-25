@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="zh-CN" data-appearance="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="X —— 本地优先的轻量小说阅读器，支持 TXT / EPUB / PDF / DOCX / MOBI 等多种格式、目录、搜索、书签与个性化排版。">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <title>X · 把喜欢的文字留在这里</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/hig.css">
+</head>
+<body>
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-logo" viewBox="0 0 40 40">
+      <rect width="40" height="40" rx="11" fill="currentColor"/>
+      <path d="M8.6 12.1c3.7-.8 7.3-.1 10.9 2.5v14.2c-3.6-2.3-7.2-2.9-10.9-2.1V12.1Z" fill="#f7f0e3"/>
+      <path d="M31.4 12.1c-3.7-.8-7.3-.1-10.9 2.5v14.2c3.6-2.3 7.2-2.9 10.9-2.1V12.1Z" fill="#f7f0e3" opacity=".68"/>
+      <path d="M20 14.6v14.2" stroke="#b4512f" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M13.2 17.4c1.6.1 3 .6 4.4 1.4M13.2 21c1.6.1 3 .6 4.4 1.4M26.8 17.4c-1.6.1-3 .6-4.4 1.4" fill="none" stroke="#b4512f" stroke-width="1.15" stroke-linecap="round" opacity=".7"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></g></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/></g></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></g></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></g></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></g></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></g></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-3.8L6 20V5.5a1 1 0 0 1 1-1Z"/></g></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5M14 11v5"/></g></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4Zm10-14 4 4"/></g></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C9.8 4.8 6.8 4.2 4 4.5v13c2.8-.3 5.8.3 8 2 2.2-1.7 5.2-2.3 8-2v-13c-2.8-.3-5.8.3-8 2Zm0 0v13"/></g></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></g></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></g></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.8 2-1.9 0-.8-.6-1.4-.6-2.2 0-1 .8-1.9 1.9-1.9h1.8A3.9 3.9 0 0 0 21 11c0-4.4-4-8-9-8Z"/><circle cx="7.5" cy="11.5" r=".9" fill="currentColor" stroke="none"/><circle cx="10" cy="7.5" r=".9" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7.2" r=".9" fill="currentColor" stroke="none"/><circle cx="17.4" cy="10.4" r=".9" fill="currentColor" stroke="none"/></g></symbol>
+    <symbol id="i-layout" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></g></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.3S4.5 15.6 4.5 9.9A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.5c0 5.7-7.5 10.4-7.5 10.4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-transfer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></g></symbol>
+    <symbol id="i-app" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="m12 8.2 1.1 2.5 2.7.3-2 1.8.6 2.7-2.4-1.4-2.4 1.4.6-2.7-2-1.8 2.7-.3L12 8.2Z" fill="currentColor" stroke="none"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.3 4.3L19 7"/></g></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 2.8v2.1M12 19.1v2.1M21.2 12h-2.1M4.9 12H2.8M18.5 5.5l-1.5 1.5M7 17l-1.5 1.5M18.5 18.5 17 17M7 7 5.5 5.5"/></g></symbol>
+  </svg>
+
+  <div id="app">
+    <section id="library-view" class="library-view" aria-label="X 书库">
+      <header class="library-header">
+        <div class="brand" aria-label="X">
+          <svg class="brand-mark"><use href="#i-logo"/></svg>
+          <span class="brand-text">
+            <strong>X</strong>
+            <small>MOJUAN READER</small>
+          </span>
+        </div>
+        <div class="header-actions">
+          <span class="header-note">只读本地书，安静地读</span>
+          <button id="import-btn-top" class="btn btn-primary btn-sm" type="button">
+            <svg class="icon"><use href="#i-plus"/></svg>
+            导入书籍
+          </button>
+        </div>
+      </header>
+
+      <main id="library-main" class="library-main">
+        <section class="hero">
+          <div class="hero-copy">
+            <p class="kicker"><span class="kicker-line"></span>本地优先的阅读空间</p>
+            <h1>把喜欢的文字，<br><em>留在这里。</em></h1>
+            <p class="hero-desc">没有信息流，没有推送，也没有打扰。导入你的书，调一张顺眼的纸色，安静地读完下一章。</p>
+            <div class="hero-actions">
+              <button id="import-btn" class="btn btn-primary btn-lg" type="button">
+                <svg class="icon"><use href="#i-upload"/></svg>
+                导入书籍
+              </button>
+              <button id="continue-btn" class="btn btn-ghost btn-lg" type="button" hidden>
+                继续阅读
+                <svg class="icon"><use href="#i-chevron-right"/></svg>
+              </button>
+            </div>
+            <div class="hero-stats" aria-label="书库统计">
+              <div><strong id="stat-books">0</strong><span>在架书籍</span></div>
+              <div><strong id="stat-chars">0</strong><span>藏书字数</span></div>
+              <div><strong id="stat-progress">0%</strong><span>平均读完</span></div>
+            </div>
+          </div>
+
+          <div class="hero-visual" aria-hidden="true">
+            <div class="book-collage">
+              <div class="collage-book collage-a"><span>长夜</span><small>小说集</small></div>
+              <div class="collage-book collage-b"><span>雾港<br>来信</span><small>青岚 著</small></div>
+              <div class="collage-book collage-c"><span>山川<br>草木</span><small>随笔</small></div>
+            </div>
+            <div class="quote-card">
+              <span class="quote-mark">“</span>
+              <p>书页翻动的声音，是这间屋子里最小的风。</p>
+              <span class="quote-source">—— X 手记</span>
+            </div>
+            <div class="hero-sun"></div>
+          </div>
+        </section>
+
+        <section class="library-section" aria-labelledby="shelf-title">
+          <div class="section-heading">
+            <div class="section-title">
+              <h2 id="shelf-title">我的书架</h2>
+              <span id="library-count" class="section-count"></span>
+            </div>
+            <button id="import-btn-inline" class="text-btn" type="button">
+              <svg class="icon"><use href="#i-plus"/></svg>
+              导入书籍
+            </button>
+          </div>
+
+          <div id="book-grid" class="book-grid"></div>
+
+          <div id="empty-state" class="empty-state" hidden>
+            <div class="empty-icon"><svg><use href="#i-book"/></svg></div>
+            <h3>书架还空着</h3>
+            <p>把书籍文件拖进窗口，或者从电脑里选一本。</p>
+            <button id="import-btn-empty" class="btn btn-primary" type="button">导入第一本书</button>
+          </div>
+        </section>
+      </main>
+
+      <div id="drop-overlay" class="drop-overlay" hidden>
+        <div class="drop-card">
+          <svg class="drop-icon"><use href="#i-upload"/></svg>
+          <strong>松开鼠标，放入书架</strong>
+          <span>可一次导入多本，支持格式见底部「设置」</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="settings-view" class="settings-view" aria-label="设置" hidden>
+      <div id="settings-root" class="settings-root">
+        <header class="settings-large">
+          <h1>设置</h1>
+        </header>
+        <div class="settings-root-scroll">
+          <div class="settings-group">
+            <button class="settings-row" type="button" data-settings-page="appearance">
+              <span class="settings-row-icon settings-icon-appearance" aria-hidden="true"><svg class="icon"><use href="#i-palette"/></svg></span>
+              <span class="settings-row-label">主题颜色</span>
+              <span class="settings-row-value" id="settings-root-value-appearance">跟随系统</span>
+              <svg class="icon settings-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            </button>
+            <button class="settings-row" type="button" data-settings-page="shelf">
+              <span class="settings-row-icon settings-icon-shelf" aria-hidden="true"><svg class="icon"><use href="#i-layout"/></svg></span>
+              <span class="settings-row-label">书架 UI</span>
+              <span class="settings-row-value" id="settings-root-value-shelf">桌面版</span>
+              <svg class="icon settings-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            </button>
+            <button class="settings-row" type="button" data-settings-page="health">
+              <span class="settings-row-icon settings-icon-health" aria-hidden="true"><svg class="icon"><use href="#i-heart"/></svg></span>
+              <span class="settings-row-label">健康阅读</span>
+              <span class="settings-row-value" id="settings-root-value-health">未启用</span>
+              <svg class="icon settings-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            </button>
+          </div>
+          <div class="settings-group">
+            <button class="settings-row" type="button" data-settings-page="transfer">
+              <span class="settings-row-icon settings-icon-transfer" aria-hidden="true"><svg class="icon"><use href="#i-transfer"/></svg></span>
+              <span class="settings-row-label">传书</span>
+              <span class="settings-row-value" id="settings-root-value-transfer">未开启</span>
+              <svg class="icon settings-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            </button>
+          </div>
+          <div class="settings-group">
+            <button class="settings-row" type="button" data-settings-page="formats">
+              <span class="settings-row-icon settings-icon-formats" aria-hidden="true"><svg class="icon"><use href="#i-list"/></svg></span>
+              <span class="settings-row-label">支持格式</span>
+              <span class="settings-row-value" id="settings-root-value-formats">14 类已接入</span>
+              <svg class="icon settings-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            </button>
+          </div>
+          <p class="settings-root-foot">所有书籍、进度与设置只保存在这台设备。</p>
+        </div>
+      </div>
+
+      <section class="settings-subpage" data-settings-panel="appearance" aria-hidden="true" hidden>
+        <header class="settings-navbar">
+          <button class="settings-back" type="button" data-settings-back aria-label="返回设置">
+            <svg class="icon settings-back-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            <span>设置</span>
+          </button>
+          <h1 class="settings-navbar-title">主题颜色</h1>
+          <span class="settings-navbar-spacer" aria-hidden="true"></span>
+        </header>
+
+        <div class="settings-page-scroll">
+          <p class="settings-section-title">外观</p>
+          <div class="settings-group settings-choice-group" id="appearance-options" role="group" aria-label="主题颜色">
+            <button class="settings-choice-row" type="button" data-appearance-choice="auto" aria-pressed="false">
+              <span class="choice-swatch appearance-auto" aria-hidden="true"></span>
+              <span class="settings-row-label">跟随系统</span>
+              <svg class="icon settings-check" aria-hidden="true"><use href="#i-check"/></svg>
+            </button>
+            <button class="settings-choice-row" type="button" data-appearance-choice="light" aria-pressed="false">
+              <span class="choice-swatch appearance-light" aria-hidden="true"></span>
+              <span class="settings-row-label">纸白</span>
+              <svg class="icon settings-check" aria-hidden="true"><use href="#i-check"/></svg>
+            </button>
+            <button class="settings-choice-row" type="button" data-appearance-choice="dark" aria-pressed="false">
+              <span class="choice-swatch appearance-dark" aria-hidden="true"></span>
+              <span class="settings-row-label">夜幕</span>
+              <svg class="icon settings-check" aria-hidden="true"><use href="#i-check"/></svg>
+            </button>
+          </div>
+          <p class="settings-footnote">统一书架、设置页与系统状态栏、导航栏的明暗和背景色；阅读器内的纸色在阅读设置中单独调整。</p>
+        </div>
+      </section>
+
+      <section class="settings-subpage" data-settings-panel="shelf" aria-hidden="true" hidden>
+        <header class="settings-navbar">
+          <button class="settings-back" type="button" data-settings-back aria-label="返回设置">
+            <svg class="icon settings-back-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            <span>设置</span>
+          </button>
+          <h1 class="settings-navbar-title">书架 UI</h1>
+          <span class="settings-navbar-spacer" aria-hidden="true"></span>
+        </header>
+
+        <div class="settings-page-scroll">
+          <p class="settings-section-title">书架布局</p>
+          <div class="settings-group settings-choice-group" id="shelf-layout-options" role="group" aria-label="书架 UI 切换">
+            <button class="settings-choice-row" type="button" data-shelf-layout-choice="desktop" aria-pressed="false">
+              <span class="layout-preview layout-preview-desktop" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="settings-row-label">桌面版</span>
+              <svg class="icon settings-check" aria-hidden="true"><use href="#i-check"/></svg>
+            </button>
+            <button class="settings-choice-row" type="button" data-shelf-layout-choice="shelf" aria-pressed="false">
+              <span class="layout-preview layout-preview-shelf" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="settings-row-label">书架版</span>
+              <svg class="icon settings-check" aria-hidden="true"><use href="#i-check"/></svg>
+            </button>
+            <button class="settings-choice-row" type="button" data-shelf-layout-choice="list" aria-pressed="false">
+              <span class="layout-preview layout-preview-list" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="settings-row-label">列表</span>
+              <svg class="icon settings-check" aria-hidden="true"><use href="#i-check"/></svg>
+            </button>
+            <button class="settings-choice-row" type="button" data-shelf-layout-choice="grid2" aria-pressed="false">
+              <span class="layout-preview layout-preview-grid2" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="settings-row-label">宫格 ×2</span>
+              <svg class="icon settings-check" aria-hidden="true"><use href="#i-check"/></svg>
+            </button>
+            <button class="settings-choice-row" type="button" data-shelf-layout-choice="grid3" aria-pressed="false">
+              <span class="layout-preview layout-preview-grid3" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="settings-row-label">宫格 ×3</span>
+              <svg class="icon settings-check" aria-hidden="true"><use href="#i-check"/></svg>
+            </button>
+          </div>
+          <p class="settings-footnote">切换后书架立即重排。手机窄屏会自动保持可读的列数，不出现横向滚动。</p>
+        </div>
+      </section>
+
+      <section class="settings-subpage" data-settings-panel="health" aria-hidden="true" hidden>
+        <header class="settings-navbar">
+          <button class="settings-back" type="button" data-settings-back aria-label="返回设置">
+            <svg class="icon settings-back-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            <span>设置</span>
+          </button>
+          <h1 class="settings-navbar-title">健康阅读</h1>
+          <span class="settings-navbar-spacer" aria-hidden="true"></span>
+        </header>
+
+        <div class="settings-page-scroll">
+          <p class="settings-section-title">使用限制</p>
+          <div class="settings-group">
+            <div class="settings-row settings-row-static">
+              <span class="settings-row-icon settings-icon-health" aria-hidden="true"><svg class="icon"><use href="#i-heart"/></svg></span>
+              <span class="settings-row-label">启用健康阅读</span>
+              <button class="switch" id="health-enabled-switch" type="button" role="switch" aria-checked="false" aria-label="启用健康阅读"></button>
+            </div>
+          </div>
+          <div class="settings-group" id="health-config-group">
+            <label class="settings-row settings-input-row" for="health-read-minutes">
+              <span class="settings-row-label">阅读时长</span>
+              <input id="health-read-minutes" type="number" inputmode="numeric" min="1" max="720" step="1" value="30" aria-label="阅读时长（分钟）">
+              <span class="settings-row-unit">分钟</span>
+            </label>
+            <label class="settings-row settings-input-row" for="health-ban-minutes">
+              <span class="settings-row-label">暂停使用时长</span>
+              <input id="health-ban-minutes" type="number" inputmode="numeric" min="1" max="1440" step="1" value="10" aria-label="暂停使用时长（分钟）">
+              <span class="settings-row-unit">分钟</span>
+            </label>
+          </div>
+          <p class="settings-footnote" id="health-status">未启用</p>
+          <p class="settings-footnote">打开书籍开始计时；阅读时长用完后应用会立即退出，并在暂停使用时长内无法打开。仅在你位于阅读器且应用处于前台时计时，不使用后台服务，不在后台耗电。</p>
+        </div>
+      </section>
+
+      <section class="settings-subpage" data-settings-panel="transfer" aria-hidden="true" hidden>
+        <header class="settings-navbar">
+          <button class="settings-back" type="button" data-settings-back aria-label="返回设置">
+            <svg class="icon settings-back-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            <span>设置</span>
+          </button>
+          <h1 class="settings-navbar-title">传书</h1>
+          <span class="settings-navbar-spacer" aria-hidden="true"></span>
+        </header>
+        <div class="settings-page-scroll">
+          <p class="settings-section-title">本机接收</p>
+          <div class="settings-group">
+            <div class="settings-row-static settings-transfer-copy">
+              <p>同一 Wi‑Fi 下（即使没有互联网），让另一台手机或电脑把书传到这台设备：开启接收后，在对方设备扫码或打开下方地址上传。<br>没有 Wi‑Fi 路由器时，用「无网直连」让本机开一个临时热点，对方连上热点即可传书。</p>
+            </div>
+          </div>
+          <div class="settings-group settings-actions-group">
+            <button id="transfer-start" class="settings-action-button" type="button">开启接收（同一 Wi-Fi）</button>
+          </div>
+          <div class="settings-group settings-actions-group">
+            <button id="transfer-offline" class="settings-action-button" type="button">无网直连（开启本机热点）</button>
+          </div>
+          <div id="transfer-panel" class="transfer-panel" hidden>
+            <div id="transfer-hotspot" class="transfer-hotspot" hidden>
+              <p class="transfer-label">让对方设备先连接这个临时热点（无需网络）：</p>
+              <div class="transfer-cred"><span>热点名称</span><code id="transfer-ssid"></code></div>
+              <div class="transfer-cred"><span>热点密码</span><code id="transfer-pass"></code></div>
+              <div id="transfer-hotspot-qr" class="transfer-qr" aria-label="热点 Wi-Fi 二维码"></div>
+              <p class="transfer-hotspot-tip">用对方手机相机扫上面的 Wi‑Fi 二维码，或手动连接该热点。</p>
+            </div>
+            <p class="transfer-label">在另一台设备打开以下地址（扫码或手动输入）：</p>
+            <div id="transfer-urls" class="transfer-urls"></div>
+            <div id="transfer-qr" class="transfer-qr" aria-label="传书地址二维码"></div>
+            <p id="transfer-status" class="transfer-status" role="status">等待对方上传…</p>
+            <button id="transfer-stop" class="settings-action-button settings-action-secondary" type="button">停止接收</button>
+          </div>
+          <p id="transfer-hint" class="settings-footnote"></p>
+
+          <p class="settings-section-title">发送到另一台设备</p>
+          <div class="settings-group">
+            <label class="settings-row settings-input-row" for="transfer-target">
+              <span class="settings-row-label">接收端地址</span>
+              <input id="transfer-target" class="settings-text-input" type="text" inputmode="url" placeholder="192.168.1.8:8080" autocomplete="off" spellcheck="false" aria-label="接收端地址">
+            </label>
+          </div>
+          <div class="settings-group settings-actions-group">
+            <button id="transfer-send" class="settings-action-button" type="button">选择文件发送</button>
+          </div>
+          <div class="settings-group settings-actions-group">
+            <button id="transfer-library-open" class="settings-action-button" type="button">从书架选择书籍发送</button>
+          </div>
+          <div id="transfer-library-picker" class="transfer-library-picker" hidden>
+            <div class="transfer-library-head">
+              <span>选择要发送的书（可多选）</span>
+              <div class="transfer-library-head-actions">
+                <button id="transfer-library-select-all" type="button" class="transfer-library-close">全选</button>
+                <button id="transfer-library-close" type="button" class="transfer-library-close">取消</button>
+              </div>
+            </div>
+            <div id="transfer-library-list" class="transfer-library-list"></div>
+            <button id="transfer-library-send" class="settings-action-button transfer-library-send" type="button" disabled>发送所选书籍</button>
+          </div>
+          <p id="transfer-send-status" class="settings-footnote">先在另一台设备打开「设置 › 传书 › 开启接收」，把它显示的地址（例如 192.168.1.8:8080）填到这里，再选择文件或从书架选择已入库的书发送；原文件已删也能传。</p>
+          <p class="settings-footnote">传书只使用本地局域网或本机临时热点（仅允许私有网段地址），不经过互联网。「无网直连」首次使用会申请“附近设备”权限（仅用于开启本地热点，不用于定位）；离开此页面、切到书架或应用退到后台时会立即关闭热点与传书服务，不在后台运行。</p>
+        </div>
+      </section>
+
+
+      <section class="settings-subpage" data-settings-panel="formats" aria-hidden="true" hidden>
+        <header class="settings-navbar">
+          <button class="settings-back" type="button" data-settings-back aria-label="返回设置">
+            <svg class="icon settings-back-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            <span>设置</span>
+          </button>
+          <h1 class="settings-navbar-title">支持格式</h1>
+          <span class="settings-navbar-spacer" aria-hidden="true"></span>
+        </header>
+
+        <div class="settings-page-scroll">
+          <p class="settings-section-title">已接入格式 · 支持的扩展名</p>
+          <div class="settings-group settings-table-group">
+            <table class="format-table" id="format-supported-table">
+              <tbody>
+                <tr><td><code>.txt</code></td></tr>
+                <tr><td><code>.epub</code></td></tr>
+                <tr><td><code>.pdf</code></td></tr>
+                <tr><td><code>.docx</code></td></tr>
+                <tr><td><code>.doc</code></td></tr>
+                <tr><td><code>.mobi</code> <code>.azw3</code> <code>.azw</code> <code>.prc</code> <code>.pdb</code></td></tr>
+                <tr><td><code>.fb2</code> <code>.fbz</code> <code>.fb2.zip</code></td></tr>
+                <tr><td><code>.cbz</code></td></tr>
+                <tr><td><code>.cbr</code> <code>.cb7</code> <code>.cbt</code></td></tr>
+                <tr><td><code>.chm</code></td></tr>
+                <tr><td><code>.rtf</code></td></tr>
+                <tr><td><code>.odt</code></td></tr>
+                <tr><td><code>.md</code> <code>.markdown</code> <code>.mdown</code> <code>.mkd</code> <code>.mdtext</code></td></tr>
+                <tr><td><code>.html</code> <code>.htm</code> <code>.xhtml</code> <code>.mht</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="settings-section-title">未接入项</p>
+          <div class="settings-group settings-table-group">
+            <table class="format-table" id="format-unsupported-table">
+              <tbody>
+                <tr><td>KFX、AZW4、TPZ</td></tr>
+                <tr><td>DRM 加密的 EPUB / PDF / MOBI / AZW3</td></tr>
+                <tr><td>UMD、CAJ、SNB、WPS、Pages、iBooks</td></tr>
+                <tr><td>LIT、LRF / RX3、RB、TCR、PML</td></tr>
+                <tr><td>PPT / PPTX、XLS / XLSX、CSV 等办公数据文件</td></tr>
+                <tr><td>扫描件 OCR 文字识别</td></tr>
+                <tr><td>云同步与在线书城</td></tr>
+                <tr><td>账号系统、TTS 朗读、导出备份</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <nav id="tabbar" class="tabbar" aria-label="主导航">
+      <button id="tab-library" class="tab-btn active" type="button" data-tab="library" aria-current="page">
+        <svg class="icon"><use href="#i-book"/></svg>
+        <span>书架</span>
+      </button>
+      <button id="tab-settings" class="tab-btn" type="button" data-tab="settings">
+        <svg class="icon"><use href="#i-gear"/></svg>
+        <span>设置</span>
+      </button>
+    </nav>
+
+    <section id="reader-view" class="reader-view" data-theme="paper" data-font="serif" hidden aria-label="阅读器">
+      <header class="reader-topbar">
+        <button id="back-btn" class="icon-btn" type="button" aria-label="返回书架" title="返回书架">
+          <svg class="icon"><use href="#i-arrow-left"/></svg>
+        </button>
+        <div class="reader-title-wrap">
+          <span id="reader-book-title" class="reader-book-title"></span>
+          <span id="reader-top-progress" class="reader-top-progress"></span>
+        </div>
+        <div class="reader-actions">
+          <button class="icon-btn" type="button" data-panel="toc" aria-label="目录" title="目录">
+            <svg class="icon"><use href="#i-list"/></svg>
+          </button>
+          <button class="icon-btn" type="button" data-panel="search" aria-label="搜索全书" title="搜索全书 (Ctrl+F)">
+            <svg class="icon"><use href="#i-search"/></svg>
+          </button>
+          <button class="icon-btn" type="button" data-panel="marks" aria-label="书签" title="书签">
+            <svg class="icon"><use href="#i-bookmark"/></svg>
+          </button>
+          <button class="icon-btn settings-btn" type="button" data-panel="settings" aria-label="阅读设置" title="阅读设置">
+            <svg class="icon"><use href="#i-gear"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="legacy-reimport" class="legacy-reimport" hidden>
+        <span class="legacy-reimport-text">这本书由旧版本导入，图片页只保存了文字占位。重新导入原文件即可显示页面图像。</span>
+        <button id="legacy-reimport-btn" class="legacy-reimport-btn" type="button">重新导入</button>
+      </div>
+
+      <div id="reader-scroll" class="reader-scroll">
+        <article class="reading-column">
+          <div id="prior-chapters" class="prior-chapters" aria-live="off"></div>
+          <header class="chapter-header">
+            <div class="chapter-eyebrow">
+              <span id="chapter-index-label">第 1 章</span>
+              <span class="eyebrow-dot"></span>
+              <span id="chapter-count-label"></span>
+            </div>
+            <h1 id="chapter-title"></h1>
+            <div class="chapter-ornament"><span></span><i></i><span></span></div>
+          </header>
+
+          <div id="chapter-body" class="chapter-body"></div>
+
+          <div id="continuation" class="continuation" aria-live="off"></div>
+
+          <div class="end-mark"><span>本章完</span></div>
+        </article>
+      </div>
+
+      <footer class="reader-footer">
+        <div class="footer-progress">
+          <span id="chapter-position">1 / 1 章</span>
+          <div class="progress-track" role="progressbar" aria-label="全书阅读进度，可拖动调节" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="book-progress-track">
+            <div id="book-progress-bar" class="progress-fill"></div>
+            <div id="book-progress-thumb" class="progress-thumb" aria-hidden="true"></div>
+          </div>
+          <span id="book-percent">0%</span>
+        </div>
+      </footer>
+
+      <div id="sheet-backdrop" class="sheet-backdrop" hidden></div>
+
+      <aside id="panel-toc" class="sheet sheet-left" aria-label="目录" aria-hidden="true">
+        <div class="sheet-head">
+          <div>
+            <h2>目录</h2>
+            <p id="toc-subtitle" class="sheet-subtitle"></p>
+          </div>
+          <button class="icon-btn sheet-close" type="button" data-close-panel aria-label="关闭目录">
+            <svg class="icon"><use href="#i-close"/></svg>
+          </button>
+        </div>
+        <div id="toc-list" class="toc-list sheet-body"></div>
+      </aside>
+
+      <aside id="panel-search" class="sheet sheet-right" aria-label="全书搜索" aria-hidden="true">
+        <div class="sheet-head">
+          <div><h2>全书搜索</h2><p class="sheet-subtitle">在标题与正文中查找</p></div>
+          <button class="icon-btn sheet-close" type="button" data-close-panel aria-label="关闭搜索">
+            <svg class="icon"><use href="#i-close"/></svg>
+          </button>
+        </div>
+        <div class="sheet-body sheet-body-fixed">
+          <div class="search-box">
+            <svg class="icon"><use href="#i-search"/></svg>
+            <input id="search-input" type="search" placeholder="输入一个词，例如：灯塔" autocomplete="off" spellcheck="false" aria-label="搜索关键词">
+          </div>
+          <p id="search-summary" class="search-summary"></p>
+          <div id="search-results" class="search-results"></div>
+        </div>
+      </aside>
+
+      <aside id="panel-marks" class="sheet sheet-right" aria-label="书签" aria-hidden="true">
+        <div class="sheet-head">
+          <div><h2>书签</h2><p class="sheet-subtitle">留住此刻想再读一遍的段落</p></div>
+          <button class="icon-btn sheet-close" type="button" data-close-panel aria-label="关闭书签">
+            <svg class="icon"><use href="#i-close"/></svg>
+          </button>
+        </div>
+        <div class="sheet-body sheet-body-fixed">
+          <button id="add-mark-btn" class="add-mark-btn" type="button">
+            <svg class="icon"><use href="#i-bookmark"/></svg>
+            在当前位置添加书签
+          </button>
+          <div id="marks-list" class="marks-list"></div>
+        </div>
+      </aside>
+
+      <aside id="panel-settings" class="sheet sheet-right" aria-label="阅读设置" aria-hidden="true">
+        <div class="sheet-head">
+          <div><h2>阅读设置</h2><p class="sheet-subtitle">调成眼睛最舒服的样子</p></div>
+          <button class="icon-btn sheet-close" type="button" data-close-panel aria-label="关闭设置">
+            <svg class="icon"><use href="#i-close"/></svg>
+          </button>
+        </div>
+        <div class="sheet-body">
+          <div class="setting-group">
+            <div class="setting-label">翻页方式</div>
+            <div id="turn-options" class="segmented" role="group" aria-label="翻页方式">
+              <button type="button" data-turn-choice="vertical">上下</button>
+              <button type="button" data-turn-choice="horizontal">左右</button>
+              <button type="button" data-turn-choice="landscape">横屏</button>
+            </div>
+            <div id="landscape-layout-row" class="setting-subgroup" hidden>
+              <div class="setting-label">横屏方式</div>
+              <div id="landscape-layout-options" class="segmented" role="group" aria-label="横屏方式">
+                <button type="button" data-landscape-layout-choice="vertical">上下</button>
+                <button type="button" data-landscape-layout-choice="horizontal">左右</button>
+              </div>
+            </div>
+            <div class="setting-hint">上下：连续滚动 · 左右：横滑分页 · 横屏：锁定横屏，可选上下或左右</div>
+          </div>
+
+          <div class="setting-group">
+            <div class="setting-label">纸色</div>
+            <div id="theme-options" class="theme-options" role="group" aria-label="背景主题">
+              <button class="theme-swatch theme-paper" type="button" data-theme-choice="paper" aria-label="纸白"><span>纸白</span></button>
+              <button class="theme-swatch theme-sepia" type="button" data-theme-choice="sepia" aria-label="米黄"><span>米黄</span></button>
+              <button class="theme-swatch theme-mint" type="button" data-theme-choice="mint" aria-label="青瓷"><span>青瓷</span></button>
+              <button class="theme-swatch theme-night" type="button" data-theme-choice="night" aria-label="夜幕"><span>夜幕</span></button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <div class="setting-label">字体</div>
+            <div id="font-options" class="segmented" role="group" aria-label="正文字体">
+              <button type="button" data-font-choice="serif">宋体</button>
+              <button type="button" data-font-choice="sans">黑体</button>
+              <button type="button" data-font-choice="kai">楷体</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <div class="setting-label">字号</div>
+            <label class="range-row">
+              <span>文字大小</span>
+              <input id="font-size-range" type="range" min="16" max="30" step="1" value="19">
+              <output id="font-size-value" for="font-size-range">19px</output>
+            </label>
+            <label class="range-row">
+              <span>行间距</span>
+              <input id="line-height-range" type="range" min="15" max="22" step="1" value="19">
+              <output id="line-height-value" for="line-height-range">1.9</output>
+            </label>
+            <label class="range-row">
+              <span>段间距</span>
+              <input id="para-gap-range" type="range" min="5" max="18" step="1" value="10">
+              <output id="para-gap-value" for="para-gap-range">1.0em</output>
+            </label>
+            <label class="range-row">
+              <span>页宽</span>
+              <input id="page-width-range" type="range" min="240" max="860" step="10" value="680">
+              <output id="page-width-value" for="page-width-range">680px</output>
+            </label>
+          </div>
+
+          <div class="setting-group">
+            <div class="setting-label">亮度</div>
+            <label class="range-row">
+              <span>屏幕亮度</span>
+              <input id="brightness-range" type="range" min="25" max="100" step="1" value="100">
+              <output id="brightness-value" for="brightness-range">100%</output>
+            </label>
+          </div>
+
+          <div class="setting-tip">
+            <span class="tip-dot"></span>
+            拖动调整数值，松手后排版生效；设置自动保存在本机
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <div id="select-bar" class="select-bar" hidden>
+      <span id="select-count" class="select-count">已选 0 本</span>
+      <div class="select-actions">
+        <button id="select-all-btn" class="btn btn-ghost btn-sm" type="button">全选</button>
+        <button id="select-cancel-btn" class="btn btn-ghost btn-sm" type="button">取消</button>
+        <button id="select-delete-btn" class="btn btn-danger btn-sm" type="button">删除选中</button>
+      </div>
+    </div>
+  </div>
+
+  <input id="file-input" type="file" accept=".txt,.epub,.pdf,.docx,.doc,.mobi,.azw3,.azw,.prc,.pdb,.fb2,.fbz,.cbz,.cbr,.cb7,.cbt,.chm,.rtf,.odt,.md,.markdown,.mdown,.mkd,.html,.htm,.xhtml,.mht,text/plain,text/markdown,text/html,application/epub+zip,application/pdf" multiple hidden>
+  <div id="dim-overlay" class="dim-overlay" aria-hidden="true"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

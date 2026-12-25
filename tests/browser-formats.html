@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>扩展格式浏览器验证</title></head>
+<body>
+<pre id="result">PENDING</pre>
+<script type="module">
+const out = { samples: [], modules: {}, vendors: {}, errors: [] };
+const log = (key, value) => { out.samples.push({ key, ...value }); };
+
+async function sample(name, fileName) {
+  const task = (async () => {
+    const res = await fetch('./fixtures/format-samples/' + name);
+    const buffer = await res.arrayBuffer();
+    const { parseExternalFormat } = await import('../src/formats/index.js');
+    const book = await parseExternalFormat(buffer, fileName);
+    log(fileName, {
+      ok: !!book,
+      format: book?.format,
+      chapters: book?.chapters?.length,
+      chars: book?.charCount,
+      firstTitle: book?.chapters?.[0]?.title,
+      images: book?.chapters?.reduce((n, c) => n + c.blocks.filter((b) => b.type === 'img').length, 0),
+      firstText: book?.chapters?.[0]?.blocks?.slice(0, 2).map((b) => b.text || ('[img]' + (b.src || '').slice(0, 20))),
+    });
+  })().catch((e) => {
+    log(fileName, { ok: false, error: String(e && e.message || e) });
+    out.errors.push(fileName + ': ' + String(e && e.stack || e).slice(0, 400));
+  });
+  let done = false;
+  task.then(() => { done = true; });
+  await Promise.race([task, new Promise((r) => setTimeout(r, 12000))]);
+  if (!done) {
+    log(fileName, { ok: false, error: 'TIMEOUT (12s)' });
+    out.errors.push(fileName + ': timeout');
+  }
+}
+
+const modules = ['../src/formats/pdf.js', '../src/formats/docx.js', '../src/formats/mobi.js',
+  '../src/formats/fb2.js', '../src/formats/comic.js',
+  '../src/formats/chm.js', '../src/formats/office.js', '../src/formats/doc.js',
+  '../src/formats/markup.js', '../src/formats/common.js'];
+
+for (const m of modules) {
+  try { const mod = await import(m); out.modules[m] = Object.keys(mod); }
+  catch (e) { out.modules[m] = 'ERROR: ' + String(e && e.message || e); }
+}
+
+await sample('sample.pdf', 'sample.pdf');
+await sample('sample.docx', 'sample.docx');
+await sample('sample.odt', 'sample.odt');
+await sample('sample.rtf', 'sample.rtf');
+await sample('sample.fb2', 'sample.fb2');
+await sample('sample.fbz', 'sample.fbz');
+try {
+  const chm = await import('../src/vendor/chmkit/index.mjs');
+  out.vendors.chmkit = Object.keys(chm);
+} catch (e) { out.vendors.chmkit = 'ERROR: ' + String(e && e.message || e); }
+try {
+  const { loadScript } = await import('../src/formats/common.js');
+  await loadScript(new URL('../src/vendor/djvujs/djvu.js', import.meta.url).href);
+  out.vendors.djvujs = Object.keys(globalThis.DjVu || {}).slice(0, 8);
+} catch (e) { out.vendors.djvujs = 'ERROR: ' + String(e && e.message || e); }
+try {
+  const foliate = await import('../src/vendor/foliate/mobi.js');
+  out.vendors.foliateMobi = Object.keys(foliate);
+} catch (e) { out.vendors.foliateMobi = 'ERROR: ' + String(e && e.message || e); }
+
+await sample('sample.cbz', 'sample.cbz');
+await sample('sample.cbr', 'sample.cbr');
+await sample('sample.doc', 'sample.doc');
+await sample('sample-scan.pdf', 'sample-scan.pdf');
+await sample('sample.md', 'sample.md');
+await sample('sample.html', 'sample.html');
+
+document.getElementById('result').textContent = 'RESULT_JSON:' + JSON.stringify(out);
+</script>
+</body>
+</html>
