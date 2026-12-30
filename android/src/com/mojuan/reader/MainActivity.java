@@ -2,6 +2,14 @@ package com.mojuan.reader;
 
 import android.Manifest;
 import android.app.Activity;
+import android.widget.Toast;
+import android.view.MenuItem;
+import android.view.Menu;
+import android.view.ActionMode;
+import android.provider.MediaStore;
+import android.graphics.Rect;
+import android.content.ContentValues;
+import android.content.ClipboardManager;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
@@ -77,7 +85,7 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 墨卷阅读 Android 壳。
+ * X阅读器 Android 壳。
  *
  * 网页资源全部打包在 APK 的 assets/www 中，由 shouldInterceptRequest 在本地
  * https://reader.local 源上提供。除了用户主动开启「传书」时监听的本地 HTTP 端口
@@ -97,6 +105,8 @@ public class MainActivity extends Activity {
 
     private static final String BACK_SCRIPT =
             "(function(){"
+                    + "var share=document.querySelector('#share-view [data-go=\\\"close\\\"]');"
+                    + "if(share){share.click();return 'handled';}"
                     + "var reader=document.getElementById('reader-view');"
                     + "if(!reader||reader.hidden){"
                     + "var sub=document.querySelector('.settings-subpage.open [data-settings-back]');"
@@ -120,9 +130,78 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> pendingFileCallback;
     /** 仅阅读器打开时接管音量键；由本地页面通过 MojuanNative 同步。 */
     private volatile boolean readerActive = false;
+    private volatile boolean volumePaging = false;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    /** 锁屏时间：到点撤掉 KEEP_SCREEN_ON，交回系统默认超时。 */
+    private final Runnable releaseKeepScreenOn = () -> getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     private boolean immersiveActive = false;
+    private volatile boolean selectionMenuActive = false;
+
+    /** 软件划线菜单开启时：保留选区手柄，清空系统浮动菜单。 */
+    private ActionMode.Callback emptyMenu(final ActionMode.Callback inner) {
+        return new ActionMode.Callback2() {
+            @Override public boolean onCreateActionMode(ActionMode mode, Menu menu) {
+                boolean ok = inner.onCreateActionMode(mode, menu);
+                menu.clear();
+                return ok;
+            }
+            @Override public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
+                inner.onPrepareActionMode(mode, menu);
+                menu.clear();
+                return true;
+            }
+            @Override public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
+                return inner.onActionItemClicked(mode, item);
+            }
+            @Override public void onDestroyActionMode(ActionMode mode) {
+                inner.onDestroyActionMode(mode);
+            }
+            @Override public void onGetContentRect(ActionMode mode, View view, Rect outRect) {
+                if (inner instanceof ActionMode.Callback2) {
+                    ((ActionMode.Callback2) inner).onGetContentRect(mode, view, outRect);
+                } else {
+                    super.onGetContentRect(mode, view, outRect);
+                }
+            }
+        };
+    }
+
+    private void shareImagesInternal(String json) {
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                Toast.makeText(this, "图片分享需要 Android 10 及以上", Toast.LENGTH_LONG).show();
+                return;
+            }
+            JSONArray pages = new JSONArray(json);
+            ArrayList<Uri> uris = new ArrayList<>();
+            ClipData clip = null;
+            long stamp = System.currentTimeMillis();
+            for (int i = 0; i < pages.length(); i++) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Images.Media.DISPLAY_NAME, "excerpt-" + stamp + "-" + (i + 1) + ".png");
+                values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Mojuan");
+                Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                    out.write(Base64.decode(pages.getString(i), Base64.DEFAULT));
+                }
+                uris.add(uri);
+                if (clip == null) clip = ClipData.newUri(getContentResolver(), "excerpt", uri);
+                else clip.addItem(new ClipData.Item(uri));
+            }
+            Intent send = new Intent(uris.size() == 1 ? Intent.ACTION_SEND : Intent.ACTION_SEND_MULTIPLE);
+            send.setType("image/png");
+            if (uris.size() == 1) send.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+            else send.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+            send.setClipData(clip);
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(send, "分享书摘"));
+        } catch (Exception error) {
+            Log.w("Mojuan", "share failed", error);
+            Toast.makeText(this, "分享失败", Toast.LENGTH_SHORT).show();
+        }
+    }
     private boolean lightSystemBars = true;
     private int lastInsetTop = 0;
     private int lastInsetBottom = 0;
@@ -198,7 +277,12 @@ public class MainActivity extends Activity {
         getWindow().setBackgroundDrawable(new ColorDrawable(bg));
         applyBarsAppearance();
 
-        webView = new WebView(this);
+        webView = new WebView(this) {
+            @Override
+            public ActionMode startActionMode(ActionMode.Callback callback, int type) {
+                return super.startActionMode(selectionMenuActive ? emptyMenu(callback) : callback, type);
+            }
+        };
         webView.setBackgroundColor(bg);
         webView.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -231,7 +315,9 @@ public class MainActivity extends Activity {
                 captureInsets(insets);
                 sendInsetsToPage();
             }
-            return insets;
+            // 消费掉系统栏 insets：状态栏一起显示 / 隐藏时不改变 WebView 视口与正文位置。
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return WindowInsets.CONSUMED;
+            return insets.consumeSystemWindowInsets();
         });
         webView.addJavascriptInterface(new NativeBridge(), "MojuanNative");
         setContentView(webView);
@@ -396,6 +482,14 @@ public class MainActivity extends Activity {
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
         window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
+        // 状态栏隐藏后窗口仍要铺进刘海 / 挖孔区域。否则系统会在顶部留黑条，
+        // 整个 WebView 下移一个状态栏高度，正文就会跳一下。
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams attrs = window.getAttributes();
+            attrs.layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            window.setAttributes(attrs);
+        }
         window.setStatusBarColor(Color.TRANSPARENT);
         window.setNavigationBarColor(Color.TRANSPARENT);
         window.setBackgroundDrawable(new ColorDrawable(Color.rgb(242, 242, 247)));
@@ -444,23 +538,27 @@ public class MainActivity extends Activity {
 
     private void captureInsets(WindowInsets insets) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            android.graphics.Insets bars = insets.getInsets(
+            // 忽略系统栏当前是否可见，恢复显示的过程中数值也不会先变小再变大。
+            android.graphics.Insets bars = insets.getInsetsIgnoringVisibility(
                     WindowInsets.Type.systemBars()
-                            | WindowInsets.Type.displayCutout()
-                            | WindowInsets.Type.ime());
+                            | WindowInsets.Type.displayCutout());
+            // 键盘不支持 IgnoringVisibility，单独取。
+            android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
             lastInsetTop = bars.top;
-            lastInsetBottom = bars.bottom;
+            lastInsetBottom = Math.max(bars.bottom, ime.bottom);
             lastInsetLeft = bars.left;
             lastInsetRight = bars.right;
         } else {
-            lastInsetTop = insets.getSystemWindowInsetTop();
-            lastInsetBottom = insets.getSystemWindowInsetBottom();
+            lastInsetTop = Math.max(insets.getStableInsetTop(), insets.getSystemWindowInsetTop());
+            lastInsetBottom = Math.max(insets.getStableInsetBottom(), insets.getSystemWindowInsetBottom());
             lastInsetLeft = insets.getSystemWindowInsetLeft();
             lastInsetRight = insets.getSystemWindowInsetRight();
         }
     }
 
-    /** 把安全区以 dp（即 CSS px）告诉页面；沉浸阅读时强制为 0，避免状态栏切换导致跳动。 */
+    /** 把安全区以 dp（即 CSS px）告诉页面。
+     *  恒定使用真实系统栏高度：控栏可见时状态栏必然可见，控栏隐藏时页面用不到这些值，
+     *  因此不在 0 与真实值之间来回跳，两个状态栏一起显隐时正文与控栏都不会抖。 */
     private void sendInsetsToPage() {
         if (webView == null) return;
         if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -468,10 +566,10 @@ public class MainActivity extends Activity {
             return;
         }
         float density = Math.max(1f, getResources().getDisplayMetrics().density);
-        float top = (immersiveActive ? 0 : lastInsetTop) / density;
-        float bottom = (immersiveActive ? 0 : lastInsetBottom) / density;
-        float left = (immersiveActive ? 0 : lastInsetLeft) / density;
-        float right = (immersiveActive ? 0 : lastInsetRight) / density;
+        float top = lastInsetTop / density;
+        float bottom = lastInsetBottom / density;
+        float left = lastInsetLeft / density;
+        float right = lastInsetRight / density;
         String js = String.format(Locale.ROOT,
                 "window.__mojuanInsets && window.__mojuanInsets(%.1f,%.1f,%.1f,%.1f);",
                 top, bottom, left, right);
@@ -513,10 +611,7 @@ public class MainActivity extends Activity {
             }
         }
         sendInsetsToPage();
-        if (!active && webView != null) {
-            webView.requestApplyInsets();
-            mainHandler.postDelayed(this::sendInsetsToPage, 180);
-        }
+        if (!active && webView != null) webView.requestApplyInsets();
     }
 
     private void setThemeInternal(String bgHex, boolean darkBackground) {
@@ -549,6 +644,21 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** 应用内锁屏时间：系统默认交回系统；常亮常驻；15/30/60 分钟内保持亮屏，到点恢复系统超时。 */
+    private void setScreenTimeoutInternal(String mode) {
+        if (mode == null) mode = "system";
+        mainHandler.removeCallbacks(releaseKeepScreenOn);
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if ("always".equals(mode)) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            return;
+        }
+        if ("15".equals(mode) || "30".equals(mode) || "60".equals(mode)) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            mainHandler.postDelayed(releaseKeepScreenOn, Long.parseLong(mode) * 60_000L);
+        }
+    }
+
     private String loadTransferPage() {
         try (InputStream in = getAssets().open("transfer.html");
              BufferedReader reader = new BufferedReader(new InputStreamReader(in, "UTF-8"))) {
@@ -558,8 +668,8 @@ public class MainActivity extends Activity {
             return builder.toString();
         } catch (IOException error) {
             Log.w(TAG, "transfer.html missing", error);
-            return "<!doctype html><meta charset=utf-8><title>墨卷传书</title>"
-                    + "<body style=\"font-family:sans-serif;padding:24px\"><h2>墨卷阅读 · 局域网传书</h2>"
+            return "<!doctype html><meta charset=utf-8><title>X阅读器传书</title>"
+                    + "<body style=\"font-family:sans-serif;padding:24px\"><h2>X阅读器 · 局域网传书</h2>"
                     + "<p>请升级应用后重试。</p></body>";
         }
     }
@@ -1347,13 +1457,14 @@ public class MainActivity extends Activity {
     /** 音量键翻页：音量上 → 上一页，音量下 → 下一页；书库页保留系统音量调节。 */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        if (readerActive && webView != null
-                && event.getAction() == KeyEvent.ACTION_DOWN
-                && event.getRepeatCount() == 0
+        if (readerActive && volumePaging && webView != null
                 && (event.getKeyCode() == KeyEvent.KEYCODE_VOLUME_UP
                     || event.getKeyCode() == KeyEvent.KEYCODE_VOLUME_DOWN)) {
-            final int direction = event.getKeyCode() == KeyEvent.KEYCODE_VOLUME_UP ? -1 : 1;
-            webView.evaluateJavascript(String.format(Locale.ROOT, VOLUME_TURN_SCRIPT, direction), null);
+            // 按下、连按、松开都拦下，避免长按时系统音量跟着变；只在首次按下时翻页。
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                final int direction = event.getKeyCode() == KeyEvent.KEYCODE_VOLUME_UP ? -1 : 1;
+                webView.evaluateJavascript(String.format(Locale.ROOT, VOLUME_TURN_SCRIPT, direction), null);
+            }
             return true;
         }
         return super.dispatchKeyEvent(event);
@@ -1436,6 +1547,27 @@ public class MainActivity extends Activity {
     /** 页面可调用的本地桥：只暴露阅读器与设置需要的功能。 */
     private final class NativeBridge {
         @JavascriptInterface
+        public void setVolumePaging(boolean enabled) {
+            volumePaging = enabled;
+        }
+
+        @JavascriptInterface
+        public void setSelectionMenu(boolean active) {
+            selectionMenuActive = active;
+        }
+
+        @JavascriptInterface
+        public void copyText(final String text) {
+            runOnUiThread(() -> ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
+                    .setPrimaryClip(ClipData.newPlainText("excerpt", text)));
+        }
+
+        @JavascriptInterface
+        public void shareImages(final String json) {
+            runOnUiThread(() -> shareImagesInternal(json));
+        }
+
+        @JavascriptInterface
         public void setReaderActive(boolean active) {
             readerActive = active;
             if (healthGuard != null) healthGuard.setReaderOpen(active);
@@ -1454,6 +1586,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setOrientation(final String mode) {
             runOnUiThread(() -> setOrientationInternal(mode));
+        }
+
+        @JavascriptInterface
+        public void setScreenTimeout(final String mode) {
+            runOnUiThread(() -> setScreenTimeoutInternal(mode));
         }
 
         @JavascriptInterface

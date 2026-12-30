@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>传书到墨卷阅读</title>
+  <title>传书到X阅读器</title>
   <style>
     :root { color-scheme: light dark; --bg:#f2f2f7; --card:#ffffff; --label:#000000; --label2:rgba(60,60,67,.72); --sep:rgba(60,60,67,.22); --accent:#0071ec; --fill:rgba(118,118,128,.12); --green:#1f9d55; --red:#d70015; }
     @media (prefers-color-scheme: dark) { :root { --bg:#000000; --card:#1c1c1e; --label:#ffffff; --label2:rgba(235,235,245,.62); --sep:rgba(84,84,88,.6); --accent:#3f9eff; --fill:rgba(118,118,128,.24); --green:#30d158; --red:#ff453a; } }
@@ -39,11 +39,11 @@
   <main>
     <div class="brand">
       <span class="mark">墨</span>
-      <div><strong>墨卷阅读</strong><small>局域网传书</small></div>
+      <div><strong>X阅读器</strong><small>局域网传书</small></div>
     </div>
     <section class="card">
-      <h1>传书到墨卷阅读</h1>
-      <p class="sub">同一 Wi-Fi 下，把书籍文件传到另一台设备上的墨卷阅读（手机或电脑均可）。文件只在局域网内直接传输，不经过互联网，也不会上传到任何服务器。</p>
+      <h1>传书到X阅读器</h1>
+      <p class="sub">同一 Wi-Fi 下，把书籍文件传到另一台设备上的X阅读器（手机或电脑均可）。文件只在局域网内直接传输，不经过互联网，也不会上传到任何服务器。</p>
       <label class="drop" id="drop">
         <input id="files" type="file" multiple accept=".txt,.epub,.pdf,.docx,.doc,.mobi,.azw3,.azw,.prc,.pdb,.fb2,.fbz,.cbz,.cbr,.cb7,.cbt,.chm,.rtf,.odt,.md,.markdown,.mdown,.mkd,.html,.htm,.xhtml,.mht">
         <strong>点击选择书籍，或把文件拖到这里</strong>
@@ -52,7 +52,7 @@
       <p class="hint">上传完成后，接收设备会自动解析并加入书架。请保持接收设备上的「设置 › 传书」页面打开；若中途关闭，重新上传即可。</p>
       <ul id="list"></ul>
     </section>
-    <footer>墨卷阅读 · 文件仅在本机与局域网内流转</footer>
+    <footer>X阅读器 · 文件仅在本机与局域网内流转</footer>
   </main>
   <script>
     const drop = document.getElementById('drop');

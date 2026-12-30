@@ -62,7 +62,7 @@ public final class TransferServer extends NanoHTTPD {
             return newFixedLengthResponse(Response.Status.OK, "text/html", pageHtml);
         }
         if (Method.GET.equals(method) && "/api/info".equals(uri)) {
-            return json(Response.Status.OK, "{\"app\":\"墨卷阅读\",\"ok\":true}");
+            return json(Response.Status.OK, "{\"app\":\"X阅读器\",\"ok\":true}");
         }
         if (Method.POST.equals(method) && "/upload".equals(uri)) {
             return handleUpload(session);

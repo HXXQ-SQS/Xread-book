@@ -23,14 +23,14 @@ PROJECT = ANDROID.parent
 WORKSPACE = PROJECT.parent
 BUILD = ANDROID / "build"
 DIST = ANDROID / "dist"
-OUTPUT = WORKSPACE / "墨卷阅读-v1.0.0.apk"
 
 PACKAGE_NAME = "com.mojuan.reader"
-VERSION_CODE = "1"
-VERSION_NAME = "1.0.0"
+VERSION_CODE = "7"
+VERSION_NAME = "1.0.7"
+OUTPUT = WORKSPACE / f"X阅读器-v{VERSION_NAME}.apk"
 MIN_SDK = "24"
 TARGET_SDK = "34"
-KS_PASS = os.environ.get("MOJUAN_KS_PASS", "changeit-local-dev")  # 本地开发自签用，不随源码分发私钥
+KS_PASS = os.environ.get("MOJUAN_KS_PASS", "changeit")  # 公开包不含私钥；首次构建会自建一把本地自签密钥
 KS_ALIAS = "mojuan"
 KEYSTORE = ANDROID / "mojuan-reader.jks"
 
@@ -187,9 +187,9 @@ def main() -> int:
             OUTPUT.unlink()
         except OSError:
             n = 2
-            while (WORKSPACE / f"墨卷阅读-v1.0.0-{n}.apk").exists():
+            while (WORKSPACE / f"X阅读器-v{VERSION_NAME}-{n}.apk").exists():
                 n += 1
-            sign_out = WORKSPACE / f"墨卷阅读-v1.0.0-{n}.apk"
+            sign_out = WORKSPACE / f"X阅读器-v{VERSION_NAME}-{n}.apk"
             print(f"note: {OUTPUT.name} is in use; writing to {sign_out.name} instead")
     run([
         "cmd", "/c", str(apksigner_bat), "sign",
