@@ -24,7 +24,7 @@ WORKSPACE = PROJECT.parent
 BUILD = ANDROID / "build"
 DIST = ANDROID / "dist"
 
-PACKAGE_NAME = "com.mojuan.reader"
+PACKAGE_NAME = "com.XQ.reader"
 VERSION_CODE = "7"
 VERSION_NAME = "1.0.7"
 OUTPUT = WORKSPACE / f"X阅读器-v{VERSION_NAME}.apk"
