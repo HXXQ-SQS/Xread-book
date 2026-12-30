@@ -1,4 +1,4 @@
-/* 墨卷阅读 · IndexedDB 存储层（无依赖） */
+/* X阅读器 · IndexedDB 存储层（无依赖） */
 
 const DB_NAME = 'mojuan-reader';
 const DB_VERSION = 1;
@@ -89,7 +89,13 @@ export async function renameBook(id, title) {
   await txDone(tx);
 }
 
-export async function deleteBook(id) {
+export async function getAllMarks() {
+  const db = await openDb();
+  const tx = db.transaction('marks', 'readonly');
+  return requestToPromise(tx.objectStore('marks').getAll());
+}
+
+export async function deleteBook(id, { keepMarks = false, bookTitle = '' } = {}) {
   const db = await openDb();
   const tx = db.transaction(['books', 'progress', 'marks'], 'readwrite');
   tx.objectStore('books').delete(id);
@@ -99,7 +105,8 @@ export async function deleteBook(id) {
   cursorRequest.onsuccess = () => {
     const cursor = cursorRequest.result;
     if (cursor) {
-      cursor.delete();
+      if (keepMarks) cursor.update({ ...cursor.value, bookTitle: cursor.value.bookTitle || bookTitle });
+      else cursor.delete();
       cursor.continue();
     }
   };

@@ -1,5 +1,5 @@
 /*
- * 墨卷阅读 · 本地书籍解析
+ * X阅读器 · 本地书籍解析
  * 浏览器标准 API：TextDecoder / DOMParser；EPUB 的 raw deflate 解压使用随包的 fflate。
  * 所有解析都在本机完成，不联网。
  */
@@ -589,7 +589,7 @@ async function buildTocMap(zip, opfPath, manifest, decoder) {
 }
 
 /**
- * 解析 EPUB 文件为墨卷书籍对象。
+ * 解析 EPUB 文件为X阅读器书籍对象。
  * @param {ArrayBuffer} buffer
  * @param {string} fileName
  */

@@ -1,16 +1,23 @@
 /* X · 应用逻辑 */
 
 import * as db from './db.js';
-import { createSampleBook } from './sample.js';
 import { parseBookFile, countChars, stringHash, uid, cleanTitleFromFile } from './parsers.js';
 
 const DEFAULT_SETTINGS = {
   theme: 'paper',
-  font: 'serif',
+  font: 'system',              // 全软件统一字体，默认系统默认
   fontSize: 19,
   lineHeight: 1.9,
   paraGap: 1.0,
   pageWidth: 680,
+  pageWidthAuto: true,         // 页宽按屏幕比例黄金比例自动分配
+  indent: true,                // 首行缩进开关，默认开启
+  indentValue: 2,              // 首行缩进字符数（− 2 + 步进，开启后才显示）
+  align: 'justify',             // 对齐四选一，默认两边对齐
+  volumePageTurn: true,        // 音量键翻页，默认开启
+  selectionMenu: false,        // 软件划线 / 书摘菜单，默认关闭（用系统菜单）
+  notesFollowDelete: true,     // 删书时笔记书签一并删除
+  screenTimeout: 'system',     // 锁屏时间：系统默认 / 常亮 / 15 / 30 / 60 分钟
   turnMode: 'vertical',
   autoContinue: true,
   tapHideChrome: true,
@@ -26,11 +33,17 @@ const DEFAULT_SETTINGS = {
 };
 
 const VALID_THEMES = ['paper', 'sepia', 'mint', 'night'];
-const VALID_FONTS = ['serif', 'sans', 'kai'];
+const VALID_FONTS = ['system', 'serif', 'sans', 'kai'];
+const FONT_LABELS = { system: '系统默认', serif: '宋体', sans: '黑体', kai: '楷体' };
+const VALID_ALIGNS = ['justify', 'left', 'center', 'right'];
+const SCREEN_TIMEOUTS = ['system', 'always', '15', '30', '60'];
+const SCREEN_TIMEOUT_LABELS = { system: '系统默认', always: '常亮', 15: '15 分钟', 30: '30 分钟', 60: '60 分钟' };
 const VALID_TURN_MODES = ['vertical', 'horizontal', 'landscape'];
 const VALID_APPEARANCES = ['auto', 'light', 'dark'];
 const VALID_SHELF_LAYOUTS = ['desktop', 'shelf', 'list', 'grid2', 'grid3'];
 const VALID_LANDSCAPE_LAYOUTS = ['vertical', 'horizontal'];
+/** 黄金比例：φ = (1+√5)/2，用于设置框边距与页宽版心分配 */
+const GOLDEN_RATIO = (1 + Math.sqrt(5)) / 2;
 const APPEARANCE_LABELS = { auto: '跟随系统', light: '纸白', dark: '夜幕' };
 const SHELF_LAYOUT_LABELS = { desktop: '桌面版', shelf: '书架版', list: '列表', grid2: '宫格 ×2', grid3: '宫格 ×3' };
 const READER_BACKGROUND = { paper: '#f7f2e8', sepia: '#f1e4cd', mint: '#e7efe4', night: '#17191a' };
@@ -182,6 +195,9 @@ function cacheDom() {
     bookProgressTrack: id('book-progress-track'),
     bookPercent: id('book-percent'),
     backBtn: id('back-btn'),
+    prevChapterBtn: id('prev-chapter-btn'),
+    nextChapterBtn: id('next-chapter-btn'),
+    dayNightBtn: id('day-night-btn'),
     sheetBackdrop: id('sheet-backdrop'),
     searchInput: id('search-input'),
     searchSummary: id('search-summary'),
@@ -191,10 +207,18 @@ function cacheDom() {
     tocList: id('toc-list'),
     tocSubtitle: id('toc-subtitle'),
     themeOptions: id('theme-options'),
-    fontOptions: id('font-options'),
-    turnOptions: id('turn-options'),
-    landscapeLayoutRow: id('landscape-layout-row'),
-    landscapeLayoutOptions: id('landscape-layout-options'),
+    fontCycle: id('font-cycle'),
+    fontMinusBtn: id('font-minus-btn'),
+    fontPlusBtn: id('font-plus-btn'),
+    indentSwitch: id('indent-switch'),
+    indentStepper: id('indent-stepper'),
+    indentValue: id('indent-value'),
+    alignOptions: id('align-options'),
+    volumeTurnSwitch: id('volume-turn-switch'),
+    screenTimeoutCycle: id('screen-timeout-cycle'),
+    turnOptions: id('turn-vertical') ? id('turn-vertical').parentElement : null,
+    settingsFaces: Array.from(document.querySelectorAll('#panel-settings .settings-face')),
+    goldenBox: document.querySelector('#panel-settings .golden-box'),
     fontSizeRange: id('font-size-range'),
     fontSizeValue: id('font-size-value'),
     lineHeightRange: id('line-height-range'),
@@ -293,6 +317,15 @@ function sanitizeSettings(raw) {
   if (Number.isFinite(Number(value.lineHeight))) out.lineHeight = clamp(Number(value.lineHeight), 1.5, 2.2);
   if (Number.isFinite(Number(value.paraGap))) out.paraGap = clamp(Number(value.paraGap), 0.5, 1.8);
   if (Number.isFinite(Number(value.pageWidth))) out.pageWidth = clamp(Number(value.pageWidth), 240, 860);
+  if (typeof value.pageWidthAuto === 'boolean') out.pageWidthAuto = value.pageWidthAuto;
+  if (typeof value.indent === 'boolean') out.indent = value.indent;
+  if (Number.isFinite(Number(value.indentValue))) out.indentValue = clamp(Math.round(Number(value.indentValue)), 0, 6);
+  if (VALID_ALIGNS.includes(value.align)) out.align = value.align;
+  if (typeof value.volumePageTurn === 'boolean') out.volumePageTurn = value.volumePageTurn;
+  if (typeof value.selectionMenu === 'boolean') out.selectionMenu = value.selectionMenu;
+  if (typeof value.notesFollowDelete === 'boolean') out.notesFollowDelete = value.notesFollowDelete;
+  const screenTimeout = String(value.screenTimeout ?? '');
+  if (SCREEN_TIMEOUTS.includes(screenTimeout)) out.screenTimeout = screenTimeout;
   if (VALID_TURN_MODES.includes(value.turnMode)) out.turnMode = value.turnMode;
   // 自动衔接与点击隐藏工具栏属于阅读器固定体验，不再提供开关，也不接受旧值关闭。
   out.autoContinue = true;
@@ -368,13 +401,22 @@ function applyBrightness() {
   if (el.brightnessValue) el.brightnessValue.textContent = `${Math.round(value * 100)}%`;
 }
 
+/** 胶囊进度条滑块尺寸与两端内边距（与 css/hig.css 中的 22px / 3px 同步）。
+ *  滑块只能在胶囊内腔移动，任何进度都不会越出边框。 */
+const PROGRESS_THUMB_SIZE = 22;
+const PROGRESS_EDGE = 3;
+function progressThumbX(percent, width) {
+  const range = Math.max(0, width - PROGRESS_THUMB_SIZE - 2 * PROGRESS_EDGE);
+  return PROGRESS_EDGE + (clamp(percent, 0, 100) / 100) * range;
+}
+
 function updateProgressTrackSize() {
   if (!el.bookProgressTrack) return;
   const width = Math.max(0, el.bookProgressTrack.clientWidth);
   state.progressTrackWidth = width;
   state.lastThumbX = NaN;
   if (width > 0) {
-    const x = (state.lastPercentValue / 100) * width;
+    const x = progressThumbX(state.lastPercentValue, width);
     el.progressThumb.style.transform = `translateX(${x.toFixed(1)}px)`;
     state.lastThumbX = x;
   }
@@ -408,6 +450,57 @@ function resetReadingOrientation() {
 /* 设置                                                                        */
 /* -------------------------------------------------------------------------- */
 
+/** 舒适边距：屏幕边缘到文字之间的最佳距离。
+ *  按屏幕短边与长宽比给出占比，修长屏略收、宽屏略放，始终落在手持阅读
+ *  舒适区 14–32px；设置框、上下滚动、左右翻页共用这一个值，保证一致。 */
+function comfortPadding() {
+  const W = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 390);
+  const H = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 844);
+  const short = Math.min(W, H);
+  const aspect = Math.max(W, H) / short;
+  const spread = clamp(GOLDEN_RATIO / aspect, 0.8, 1.25);
+  return Math.round(clamp(short * 0.052 * spread, 14, 32));
+}
+
+/** 设置框边距：左右就是同一个舒适边距，框接近满宽；
+ *  底部按屏幕高度与比例留出最佳空间，并避开系统安全区。 */
+function goldenMetrics() {
+  const W = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 390);
+  const H = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 844);
+  const aspect = Math.max(W, H) / Math.min(W, H);
+  const spread = clamp(GOLDEN_RATIO / aspect, 0.8, 1.25);
+  const inset = comfortPadding();
+  const rootStyle = getComputedStyle(document.documentElement);
+  const safeTop = parseFloat(rootStyle.getPropertyValue('--sat')) || 0;
+  const safeBottom = parseFloat(rootStyle.getPropertyValue('--sab')) || 0;
+  const bottom = Math.max(Math.round(clamp(H * 0.12 * spread, 24, H * 0.24)), safeBottom + 8);
+  const height = Math.round(clamp(H - bottom - Math.max(40, safeTop + 8), 180, H * 0.6));
+  return { inset, bottom, height, spread, W, H };
+}
+
+/** 把结果写入 CSS 变量，设置框会随屏幕比例 / 旋转实时变化。 */
+function applyGoldenLayout() {
+  const m = goldenMetrics();
+  const root = document.documentElement.style;
+  root.setProperty('--golden-side', `${m.inset}px`);
+  root.setProperty('--golden-bottom', `${m.bottom}px`);
+  root.setProperty('--golden-height', `${m.height}px`);
+  root.setProperty('--comfort-pad', `${m.inset}px`);
+  return m;
+}
+
+/** 自动页宽：可用宽度扣掉与设置框一致的舒适边距。 */
+function goldenPageWidth() {
+  const avail = (el.readerScroll && el.readerScroll.clientWidth) || window.innerWidth || 390;
+  return clamp(Math.round((avail - comfortPadding() * 2) / 10) * 10, 240, 860);
+}
+
+function effectivePageWidth() {
+  return state.settings.pageWidthAuto
+    ? goldenPageWidth()
+    : clamp(Number(state.settings.pageWidth) || 680, 240, 860);
+}
+
 /** 横屏只是锁定屏幕方向，阅读流仍分为上下 / 左右两种；其余模式直接返回自身。 */
 function effectiveTurnMode(settings = state.settings) {
   if (settings.turnMode === 'landscape') return settings.landscapeLayout === 'vertical' ? 'vertical' : 'horizontal';
@@ -418,14 +511,27 @@ function isPagedTurn() {
   return effectiveTurnMode() !== 'vertical';
 }
 
+function syncSwitch(button, on) {
+  if (!button) return;
+  button.classList.toggle('on', Boolean(on));
+  button.setAttribute('aria-checked', String(Boolean(on)));
+}
+
 function applySettingsToDom() {
   const s = state.settings;
+  const root = document.documentElement;
   el.readerView.dataset.theme = s.theme;
   el.readerView.dataset.font = s.font;
   el.readerView.dataset.turn = effectiveTurnMode(s);
   el.readerView.dataset.turnPreset = s.turnMode;
   el.libraryView.dataset.shelfLayout = s.shelfLayout;
-  document.documentElement.dataset.appearance = s.appearance;
+  // 字体、首行缩进、对齐方式写在根元素，UI / 正文 / 英文全软件统一生效
+  if (s.font === 'system') root.removeAttribute('data-app-font');
+  else root.dataset.appFont = s.font;
+  root.dataset.indent = s.indent ? 'on' : 'off';
+  root.dataset.align = s.align;
+  root.style.setProperty('--reader-indent', `${s.indentValue}em`);
+  root.dataset.appearance = s.appearance;
   // 主题令牌沿用 :root[data-theme] / prefers-color-scheme 的既有结构：
   // 自动模式不写 data-theme，跟随系统；纸白/夜幕写 light/dark 覆盖。
   if (s.appearance === 'auto') document.documentElement.removeAttribute('data-theme');
@@ -434,7 +540,12 @@ function applySettingsToDom() {
   style.setProperty('--reader-font-size', `${s.fontSize}px`);
   style.setProperty('--reader-line-height', String(s.lineHeight));
   style.setProperty('--reader-para-gap', `${s.paraGap}em`);
-  style.setProperty('--reader-width', `${Math.min(860, Math.max(240, s.pageWidth))}px`);
+  style.setProperty('--reader-width', s.pageWidthAuto ? '100%' : `${effectivePageWidth()}px`);
+  // 日月模式：日间显示月亮（点进夜间），夜间显示太阳（点回日间）
+  if (el.dayNightBtn) {
+    const use = el.dayNightBtn.querySelector('use');
+    if (use) use.setAttribute('href', s.theme === 'night' ? '#i-sun' : '#i-moon');
+  }
 
   el.fontSizeRange.value = String(Math.round(s.fontSize));
   el.fontSizeValue.textContent = `${Math.round(s.fontSize)}px`;
@@ -449,22 +560,36 @@ function applySettingsToDom() {
     button.classList.toggle('active', active);
     button.setAttribute('aria-pressed', String(active));
   });
-  el.fontOptions.querySelectorAll('[data-font-choice]').forEach((button) => {
-    const active = button.dataset.fontChoice === s.font;
-    button.classList.toggle('active', active);
-    button.setAttribute('aria-pressed', String(active));
-  });
-  el.turnOptions.querySelectorAll('[data-turn-choice]').forEach((button) => {
-    const active = button.dataset.turnChoice === s.turnMode;
-    button.classList.toggle('active', active);
-    button.setAttribute('aria-pressed', String(active));
-  });
-  el.landscapeLayoutRow.hidden = s.turnMode !== 'landscape';
-  el.landscapeLayoutOptions.querySelectorAll('[data-landscape-layout-choice]').forEach((button) => {
-    const active = button.dataset.landscapeLayoutChoice === s.landscapeLayout;
-    button.classList.toggle('active', active);
-    button.setAttribute('aria-pressed', String(active));
-  });
+  // 字体：系统默认 → 宋体 → 黑体 → 楷体 → 系统默认（全软件字体）
+  if (el.fontCycle) el.fontCycle.textContent = FONT_LABELS[s.font] || FONT_LABELS.system;
+  syncSwitch(el.indentSwitch, s.indent);
+  syncSwitch(el.volumeTurnSwitch, s.volumePageTurn);
+  syncSwitch(document.getElementById('selection-menu-switch'), s.selectionMenu);
+  syncSelectionMenu();
+  syncSwitch(document.getElementById('notes-follow-switch'), s.notesFollowDelete);
+  // 首行缩进开关开启后才显示 − 2 + 数值选择；与对齐设置完全独立
+  if (el.indentStepper) el.indentStepper.hidden = !s.indent;
+  if (el.indentValue) el.indentValue.textContent = String(s.indentValue);
+  if (el.alignOptions) {
+    el.alignOptions.querySelectorAll('[data-align-choice]').forEach((button) => {
+      const active = button.dataset.alignChoice === s.align;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+  if (el.screenTimeoutCycle) el.screenTimeoutCycle.textContent = SCREEN_TIMEOUT_LABELS[s.screenTimeout] || SCREEN_TIMEOUT_LABELS.system;
+  syncVolumePageTurn();
+  syncScreenTimeout();
+  // 两个单选联动：各自独立显示开启状态，可同时蓝圈（横屏 + 上下滚动）
+  if (el.turnOptions) {
+    const verticalFlow = effectiveTurnMode(s) === 'vertical';
+    el.turnOptions.querySelectorAll('[data-turn-choice]').forEach((button) => {
+      const active = button.dataset.turnChoice === 'vertical'
+        ? verticalFlow
+        : s.turnMode === 'landscape';
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
   el.appearanceOptions.querySelectorAll('[data-appearance-choice]').forEach((button) => {
     const active = button.dataset.appearanceChoice === s.appearance;
     button.classList.toggle('active', active);
@@ -500,9 +625,12 @@ function syncPageWidthControl() {
   el.pageWidthRange.min = '240';
   el.pageWidthRange.max = String(pageMax);
   if (!state.settings) return;
-  const pageShown = clamp(Math.round(Number(state.settings.pageWidth) || 680), 240, pageMax);
+  const auto = Boolean(state.settings.pageWidthAuto);
+  const pageShown = clamp(auto ? effectivePageWidth() : Math.round(Number(state.settings.pageWidth) || 680), 240, pageMax);
   el.pageWidthRange.value = String(pageShown);
-  el.pageWidthValue.textContent = `${pageShown}px`;
+  el.pageWidthValue.textContent = auto ? `${pageShown}px · 自动` : `${pageShown}px`;
+  const row = el.pageWidthRange.closest('.range-row');
+  if (row) row.classList.toggle('auto-disabled', auto);
 }
 
 function updateColumnWidth() {
@@ -510,11 +638,11 @@ function updateColumnWidth() {
   const width = Math.max(160, el.readerScroll.clientWidth);
   state.pageStep = width;
   el.readerView.style.setProperty('--page-column-width', `${width}px`);
-  // 分页模式下列宽恒为整屏（一页一列），页宽改为给每一列增加左右留白，
-  // 使「页宽」在左右 / 横屏模式下同样有效，且与上下模式的版心宽度一致。
-  const desired = clamp(Number(state.settings.pageWidth) || 680, 240, 860);
-  const sidePad = Math.max(22, Math.round((width - desired) / 2) + 22);
-  el.readerView.style.setProperty('--page-side-pad', `${sidePad}px`);
+  // 上下滚动与左右 / 横屏分页共用同一个舒适边距：文字到屏幕边缘的距离一致。
+  const pad = comfortPadding();
+  el.readerView.style.setProperty('--comfort-pad', `${pad}px`);
+  el.readerView.style.setProperty('--page-side-pad', `${pad}px`);
+  el.readerView.style.setProperty('--reader-width', state.settings.pageWidthAuto ? '100%' : `${effectivePageWidth()}px`);
   // 正文行高（--reader-line-height 为无单位倍数）；列高取整数行，
   // 使分栏断点落在行盒之间，页尾不会出现被裁掉半截的文字行。
   const line = Math.max(12, Number(state.settings.fontSize) * Number(state.settings.lineHeight));
@@ -555,12 +683,7 @@ function updateSetting(patch) {
   if (state.currentBook && (turnChanged || landscapeLayoutChanged || flowTurnedOff)) {
     renderChapter(state.currentIndex, { restoreRatio: state.currentScrollRatio });
   }
-  if (turnChanged) {
-    applyReadingOrientation();
-    showToast({ vertical: '上下滚动', horizontal: '左右翻页', landscape: '横屏阅读' }[state.settings.turnMode]);
-  } else if (landscapeLayoutChanged && state.settings.turnMode === 'landscape') {
-    showToast(state.settings.landscapeLayout === 'vertical' ? '横屏 · 上下滚动' : '横屏 · 左右翻页');
-  }
+  if (turnChanged) applyReadingOrientation();
   if (!state.settings.tapHideChrome && state.chromeHidden) setChromeHidden(false);
 }
 
@@ -851,10 +974,10 @@ async function handleBookAction(action, card) {
   }
 
   if (action === 'delete') {
-    const ok = window.confirm(`从书架移除《${book.title}》？\n这本书的阅读进度和书签也会一起清除。`);
+    const ok = window.confirm(`从书架移除《${book.title}》？\n${deleteHint()}`);
     if (!ok) return;
     try {
-      await db.deleteBook(id);
+      await removeBook(book);
       state.books = state.books.filter((item) => item.id !== id);
       state.progress.delete(id);
       if (state.settings.lastBookId === id) updateSetting({ lastBookId: null });
@@ -921,10 +1044,10 @@ function cancelLongPress() {
 async function deleteSelected() {
   const ids = Array.from(state.selected);
   if (!ids.length) return;
-  if (!window.confirm(`从书架移除选中的 ${ids.length} 本书？\n阅读进度和书签也会一起清除。`)) return;
+  if (!window.confirm(`从书架移除选中的 ${ids.length} 本书？\n${deleteHint()}`)) return;
   let ok = 0;
   for (const id of ids) {
-    try { await db.deleteBook(id); ok += 1; } catch { /* 单本失败不影响其它 */ }
+    try { await removeBook(state.books.find((b) => b.id === id)); ok += 1; } catch { /* 单本失败不影响其它 */ }
   }
   state.books = state.books.filter((book) => !ids.includes(book.id));
   ids.forEach((id) => state.progress.delete(id));
@@ -962,7 +1085,8 @@ async function handleFiles(fileList) {
           el.legacyReimport.hidden = true;
           await closeReader();
         }
-        await db.deleteBook(legacy.id);
+        await fillFullText(legacy, await db.getMarks(legacy.id));
+        await db.deleteBook(legacy.id, { keepMarks: true, bookTitle: legacy.title });
         state.books = state.books.filter((item) => item.id !== legacy.id);
         state.progress.delete(legacy.id);
       }
@@ -1160,7 +1284,7 @@ function prependPreviousChapter(index) {
     }
     const fragment = document.createDocumentFragment();
     const end = Math.min(cursor + FLOW_CHUNK, blocks.length);
-    for (let i = cursor; i < end; i += 1) fragment.append(makeBlockNode(blocks[i], i));
+    for (let i = cursor; i < end; i += 1) fragment.append(makeBlockNode(blocks[i], i, index));
     cursor = end;
     body.append(fragment);
     if (anchor && anchorTop !== null) {
@@ -1310,7 +1434,7 @@ function appendContinuationChapter(index) {
     if (token !== state.renderToken) { state.flowPending = false; return; }
     const fragment = document.createDocumentFragment();
     const end = Math.min(cursor + FLOW_CHUNK, blocks.length);
-    for (let i = cursor; i < end; i += 1) fragment.append(makeBlockNode(blocks[i], i));
+    for (let i = cursor; i < end; i += 1) fragment.append(makeBlockNode(blocks[i], i, index));
     cursor = end;
     body.append(fragment);
     if (cursor >= blocks.length) {
@@ -1329,6 +1453,9 @@ function appendContinuationChapter(index) {
 function setChromeHidden(hidden) {
   state.chromeHidden = Boolean(hidden);
   el.readerView.classList.toggle('chrome-hidden', state.chromeHidden);
+  // 软件控栏与手机系统状态栏一起显示 / 一起隐藏；
+  // 安全区值恒定不跳变，所以切换时正文与控栏都不位移。
+  if (state.currentBook) nativeBridge('setImmersive', state.chromeHidden);
 }
 
 function toggleChrome() {
@@ -1348,6 +1475,7 @@ function onReaderPointerUp(event) {
   const gesture = readerGesture;
   readerGesture = null;
   if (!gesture || !state.currentBook || !isPagedTurn()) return;
+  if (String(window.getSelection())) return;
   if (Date.now() - gesture.t > 900) return;
   const dx = event.clientX - gesture.x;
   const dy = event.clientY - gesture.y;
@@ -1360,6 +1488,9 @@ function onReaderTap(event) {
   if (!state.currentBook || state.activePanel) return;
   if (state.suppressTapUntil && Date.now() < state.suppressTapUntil) return;
   if (event.target.closest('button, a, input, textarea, select, label')) return;
+  if (document.getElementById('sel-menu')) { hideSelMenu(); return; }
+  const marked = event.target.closest('.um');
+  if (marked && state.settings.selectionMenu) { showSelMenu(marked.getBoundingClientRect(), marked.dataset.markId); return; }
   const selection = window.getSelection ? window.getSelection() : null;
   if (selection && String(selection).length) return;
   if (!isPagedTurn()) {
@@ -1448,7 +1579,7 @@ function updateProgressUI(percent) {
     state.lastPercentText = percentText;
   }
   state.lastPercentValue = p;
-  const thumbX = (p / 100) * state.progressTrackWidth;
+  const thumbX = progressThumbX(p, state.progressTrackWidth);
   if (state.lastThumbX !== thumbX) {
     el.progressThumb.style.transform = `translateX(${thumbX.toFixed(1)}px)`;
     state.lastThumbX = thumbX;
@@ -1541,7 +1672,7 @@ async function persistProgress() {
   }
 }
 
-function makeBlockNode(block, blockIndex) {
+function makeBlockNode(block, blockIndex, chapterIndex) {
   let node;
   if (block.type === 'img') {
     node = document.createElement('figure');
@@ -1570,6 +1701,8 @@ function makeBlockNode(block, blockIndex) {
     node.textContent = block.text || '';
   }
   node.dataset.blockIndex = String(blockIndex);
+  node.dataset.chapterIndex = String(chapterIndex);
+  if (block.type !== 'img') paintMarks(node);
   return node;
 }
 
@@ -1668,7 +1801,7 @@ function renderChapter(index, options = {}) {
   const appendChunk = () => {
     const fragment = document.createDocumentFragment();
     const end = Math.min(cursor + FLOW_CHUNK, blocks.length);
-    for (let i = cursor; i < end; i += 1) fragment.append(makeBlockNode(blocks[i], i));
+    for (let i = cursor; i < end; i += 1) fragment.append(makeBlockNode(blocks[i], i, nextIndex));
     cursor = end;
     el.chapterBody.append(fragment);
     return cursor >= blocks.length;
@@ -1745,6 +1878,7 @@ async function openBook(id) {
   state.libraryFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   state.currentBook = book;
   state.marks = await db.getMarks(id).catch(() => []);
+  await fillFullText(book, state.marks).catch(() => {});
   state.search = { query: '', hits: [], occurrenceCount: 0, blockCount: 0, truncated: false };
   el.searchInput.value = '';
   el.searchResults.replaceChildren();
@@ -1770,14 +1904,13 @@ async function openBook(id) {
   el.readerView.hidden = false;
   el.libraryView.setAttribute('aria-hidden', 'true');
   document.body.classList.add('reader-open');
-  setChromeHidden(false);
+  setChromeHidden(true);   // 打开书先全屏：软件控栏与手机状态栏一起隐藏
   applySettingsToDom();
   renderToc();
   renderMarks();
   renderChapter(chapterIndex, { restoreRatio });
   el.legacyReimport.hidden = !book.needsReimport;
   syncNativeReaderState(true);
-  nativeBridge('setImmersive', true);
   applyReadingOrientation();
   syncNativeReaderTheme();
   window.requestAnimationFrame(() => { updateProgressTrackSize(); if (state.currentBook) updateProgressFromScroll(); });
@@ -1850,6 +1983,13 @@ function panelIsOpen(name) {
   return Boolean(el.panels[name]?.classList.contains('open'));
 }
 
+/** 设置框三态：主视图 / 排版设置 / 更多设置，同一个黄金比例框内切换。 */
+function showSettingsFace(name) {
+  el.settingsFaces.forEach((face) => { face.hidden = face.dataset.face !== name; });
+  if (el.goldenBox) el.goldenBox.scrollTop = 0;
+  applyGoldenLayout();
+}
+
 function openPanel(name) {
   if (!state.currentBook || !el.panels[name]) return;
   if (state.activePanel === name) {
@@ -1891,6 +2031,7 @@ function openPanel(name) {
       el.searchInput.select();
     }, 60);
   } else if (name === 'settings') {
+    showSettingsFace('main');
     applySettingsToDom();
   }
 }
@@ -2037,7 +2178,8 @@ function scheduleSearch() {
 function renderMarks() {
   const book = state.currentBook;
   if (!book) return;
-  const marks = [...state.marks].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  repaintMarks();
+  const marks = oneMarkPerGroup(state.marks);
   el.marksList.replaceChildren();
   if (!marks.length) {
     const empty = document.createElement('div');
@@ -2054,7 +2196,8 @@ function renderMarks() {
 
     const text = document.createElement('p');
     text.className = 'mark-text';
-    text.textContent = mark.snippet || '（这一段没有文字）';
+    if (mark.fullText || mark.snippet) appendParagraphs(text, mark.fullText || mark.snippet);
+    else text.textContent = '（这一段没有文字）';
 
     const meta = document.createElement('div');
     meta.className = 'mark-meta';
@@ -2148,7 +2291,7 @@ async function addBookmark() {
   const chapter = book.chapters[state.currentIndex];
   if (!chapter) return;
   const blockIndex = getCurrentBlockIndex();
-  const duplicate = state.marks.find((mark) => mark.chapterId === chapter.id && mark.blockIndex === blockIndex);
+  const duplicate = state.marks.find((mark) => !mark.style && mark.chapterId === chapter.id && mark.blockIndex === blockIndex);
   if (duplicate) {
     showToast('这个位置已经有一枚书签了');
     return;
@@ -2164,6 +2307,8 @@ async function addBookmark() {
     chapterIndex: state.currentIndex,
     blockIndex,
     snippet,
+    fullText: block && block.type !== 'img' ? String(block.text || '') : '',
+    bookTitle: book.title,
     createdAt: Date.now(),
   };
   try {
@@ -2207,7 +2352,10 @@ async function handleMarkAction(action, markId) {
     mark.note = note;
     mark.noteUpdatedAt = Date.now();
     try {
-      await db.putMark(mark);
+      for (const m of groupOf(mark)) {
+        Object.assign(m, { note, noteUpdatedAt: mark.noteUpdatedAt });
+        await db.putMark(m);
+      }
       state.editingNoteId = null;
       renderMarks();
       showToast(note ? '笔记已保存' : '笔记已清空');
@@ -2219,8 +2367,9 @@ async function handleMarkAction(action, markId) {
   if (action === 'delete') {
     if (state.editingNoteId === markId) state.editingNoteId = null;
     try {
-      await db.deleteMark(markId);
-      state.marks = state.marks.filter((item) => item.id !== markId);
+      const ids = groupOf(mark).map((m) => m.id);
+      for (const i of ids) await db.deleteMark(i);
+      state.marks = state.marks.filter((item) => !ids.includes(item.id));
       renderMarks();
       showToast('书签已删除');
     } catch {
@@ -2235,7 +2384,9 @@ async function handleMarkAction(action, markId) {
 
 function percentAtPointer(event) {
   const rect = el.bookProgressTrack.getBoundingClientRect();
-  return clamp((event.clientX - rect.left) / Math.max(1, rect.width), 0, 1) * 100;
+  const range = Math.max(1, rect.width - PROGRESS_THUMB_SIZE - 2 * PROGRESS_EDGE);
+  const x = event.clientX - rect.left - PROGRESS_EDGE - PROGRESS_THUMB_SIZE / 2;
+  return clamp(x / range, 0, 1) * 100;
 }
 
 function seekToPercent(percent) {
@@ -2887,6 +3038,7 @@ function openSettingsSubpage(name, trigger) {
   page.classList.add('open');
   const back = page.querySelector('[data-settings-back]');
   if (back) back.focus({ preventScroll: true });
+  if (name === 'notes') loadAllNotes();
   if (name === 'health') refreshHealthState();
   else if (name === 'transfer') {
     el.transferHint.textContent = defaultTransferHint();
@@ -2955,6 +3107,8 @@ window.__mojuanInsets = (top, bottom, left, right) => {
   root.setProperty('--sab', val(bottom));
   root.setProperty('--sal', val(left));
   root.setProperty('--sar', val(right));
+  // 状态栏多高，设置框上边距就自动跟着调整
+  applyGoldenLayout();
 };
 
 /* -------------------------------------------------------------------------- */
@@ -3050,6 +3204,18 @@ function bindEvents() {
   });
 
   el.backBtn.addEventListener('click', closeReader);
+  // 控栏：上一章 / 下一章 / 日·月模式切换
+  el.prevChapterBtn.addEventListener('click', () => {
+    if (!state.currentBook || state.currentIndex <= 0) return;
+    renderChapter(state.currentIndex - 1);
+  });
+  el.nextChapterBtn.addEventListener('click', () => {
+    if (!state.currentBook || state.currentIndex >= state.currentBook.chapters.length - 1) return;
+    renderChapter(state.currentIndex + 1);
+  });
+  el.dayNightBtn.addEventListener('click', () => {
+    updateSetting({ theme: state.settings.theme === 'night' ? 'paper' : 'night' });
+  });
   el.readerScroll.addEventListener('scroll', onReaderScroll, { passive: true });
   el.readerScroll.addEventListener('click', onReaderTap);
   el.readerScroll.addEventListener('pointerdown', onReaderPointerDown, { passive: true });
@@ -3061,12 +3227,14 @@ function bindEvents() {
     if (resizeRaf) return;
     resizeRaf = window.requestAnimationFrame(() => {
       resizeRaf = 0;
+      applyGoldenLayout();               // 设置框边距随屏幕比例 / 旋转自动变动
       updateColumnWidth();
       syncPageWidthControl();
       updateProgressTrackSize();
       if (state.currentBook) updateProgressFromScroll();
     });
   });
+  window.addEventListener('orientationchange', () => window.setTimeout(applyGoldenLayout, 120));
 
   document.querySelectorAll('[data-panel]').forEach((button) => {
     button.addEventListener('click', () => openPanel(button.dataset.panel));
@@ -3108,17 +3276,52 @@ function bindEvents() {
     const button = event.target.closest('[data-theme-choice]');
     if (button) updateSetting({ theme: button.dataset.themeChoice });
   });
-  el.fontOptions.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-font-choice]');
-    if (button) updateSetting({ font: button.dataset.fontChoice });
+  // 三态切换：排版设置 / 更多设置 / 返回主视图
+  document.querySelectorAll('[data-face-btn]').forEach((button) => {
+    button.addEventListener('click', () => showSettingsFace(button.dataset.faceBtn));
   });
+  document.querySelectorAll('[data-face-back]').forEach((button) => {
+    button.addEventListener('click', () => showSettingsFace('main'));
+  });
+  // 全软件字体：系统默认 → 宋体 → 黑体 → 楷体 → 系统默认
+  el.fontCycle.addEventListener('click', () => {
+    const next = VALID_FONTS[(VALID_FONTS.indexOf(state.settings.font) + 1) % VALID_FONTS.length];
+    updateSetting({ font: next });
+  });
+  el.fontMinusBtn.addEventListener('click', () => updateSetting({ fontSize: clamp(state.settings.fontSize - 1, 16, 30) }));
+  el.fontPlusBtn.addEventListener('click', () => updateSetting({ fontSize: clamp(state.settings.fontSize + 1, 16, 30) }));
+  // 首行缩进：开关与 − 2 + 数值步进，开启后才显示数值选择
+  el.indentSwitch.addEventListener('click', () => updateSetting({ indent: !state.settings.indent }));
+  el.indentStepper.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-indent-step]');
+    if (button) updateSetting({ indentValue: clamp(state.settings.indentValue + Number(button.dataset.indentStep), 0, 6) });
+  });
+  // 对齐：四个选择，当前项带框，与首行缩进互不影响
+  el.alignOptions.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-align-choice]');
+    if (button) updateSetting({ align: button.dataset.alignChoice });
+  });
+  el.volumeTurnSwitch.addEventListener('click', () => updateSetting({ volumePageTurn: !state.settings.volumePageTurn }));
+  el.screenTimeoutCycle.addEventListener('click', () => {
+    const next = SCREEN_TIMEOUTS[(SCREEN_TIMEOUTS.indexOf(state.settings.screenTimeout) + 1) % SCREEN_TIMEOUTS.length];
+    updateSetting({ screenTimeout: next });
+  });
+  // 两个单选联动：「上下滚动」始终可点，用来切换上下/左右阅读流；
+  // 横屏开启后再点它，切的是横屏内部的上下/左右，不会退出横屏。
   el.turnOptions.addEventListener('click', (event) => {
     const button = event.target.closest('[data-turn-choice]');
-    if (button) updateSetting({ turnMode: button.dataset.turnChoice });
-  });
-  el.landscapeLayoutOptions.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-landscape-layout-choice]');
-    if (button) updateSetting({ landscapeLayout: button.dataset.landscapeLayoutChoice });
+    if (!button) return;
+    const s = state.settings;
+    const landscape = s.turnMode === 'landscape';
+    const vertical = effectiveTurnMode(s) === 'vertical';
+    if (button.dataset.turnChoice === 'vertical') {
+      if (landscape) updateSetting({ landscapeLayout: vertical ? 'horizontal' : 'vertical' });
+      else updateSetting({ turnMode: vertical ? 'horizontal' : 'vertical' });
+    } else if (landscape) {
+      updateSetting({ turnMode: vertical ? 'vertical' : 'horizontal' });
+    } else {
+      updateSetting({ turnMode: 'landscape', landscapeLayout: vertical ? 'vertical' : 'horizontal' });
+    }
   });
   el.fontSizeRange.addEventListener('input', () => previewSetting(
     { fontSize: Number(el.fontSizeRange.value) }, el.fontSizeValue, `${Math.round(Number(el.fontSizeRange.value))}px`));
@@ -3322,6 +3525,20 @@ function registerServiceWorker() {
 /** 同步阅读器开关给原生层，决定音量键是否由页面接管（浏览器端无桥时静默忽略）。 */
 function syncNativeReaderState(active) {
   try { window.MojuanNative?.setReaderActive?.(Boolean(active)); } catch { /* 非安卓壳环境 */ }
+  syncVolumePageTurn(Boolean(active));
+  syncSelectionMenu(Boolean(active));
+}
+
+/** 音量键翻页开关：关闭后音量键恢复系统调节，默认开启。 */
+function syncVolumePageTurn(active = Boolean(state.currentBook)) {
+  try {
+    window.MojuanNative?.setVolumePaging?.(Boolean(active) && Boolean(state.settings.volumePageTurn));
+  } catch { /* 非安卓壳环境 */ }
+}
+
+/** 锁屏时间同步到原生层：系统默认 / 常亮 / 15 / 30 / 60 分钟。 */
+function syncScreenTimeout() {
+  try { window.MojuanNative?.setScreenTimeout?.(state.settings.screenTimeout); } catch { /* 非安卓壳环境 */ }
 }
 
 /** 一次性把旧版本导入的书名（文件内元数据 / 带扩展名）整理成文件名。 */
@@ -3368,6 +3585,7 @@ async function migrateLegacyPdfBooks() {
 
 async function init() {
   cacheDom();
+  applyGoldenLayout();
   Object.values(el.panels).forEach((panel) => panel.setAttribute('inert', ''));
   bindEvents();
   setActiveTab('library');
@@ -3388,13 +3606,7 @@ async function init() {
     let books = await db.getAllBooks();
     const progressRows = await db.getAllProgress();
     state.progress = new Map(progressRows.map((row) => [row.bookId, row]));
-    const seeded = await db.getMeta('seededSample');
-    if (!books.length && !seeded) {
-      const sample = createSampleBook();
-      await db.putBook(sample);
-      await db.setMeta('seededSample', true);
-      books = [sample];
-    }
+    books = await seedBuiltinBook(books);
     state.books = books;
     syncNativeReaderState(false);
     await refreshLibrary();
@@ -3422,5 +3634,506 @@ window.__mojuanTurn = (direction) => {
   if (!isPagedTurn()) scrollByPage(dir);
   else turnPage(dir);
 };
+
+/* -------------------------------------------------------------------------- */
+/* 划线 / 笔记 / 书摘菜单                                                       */
+/* -------------------------------------------------------------------------- */
+const MARK_STYLES = [['fill', '高亮'], ['marker', '马克笔'], ['line', '直线'], ['wave', '波浪'], ['strike', '删除线']];
+const MARK_COLORS = ['#4fc3f7', '#f06292', '#ba68c8', '#9ccc65', '#ffb74d', '#ffd54f'];
+const markPen = { style: 'wave', color: MARK_COLORS[1] };
+let selCtx = null; // { ids: [已有标记], parts: [新选区片段], text }
+
+function syncSelectionMenu(active) {
+  const typing = document.activeElement && document.activeElement.matches('input, textarea');
+  const reading = typeof active === 'boolean' ? active : Boolean(state.currentBook);
+  const on = Boolean(state.settings.selectionMenu && reading && !typing);
+  if (!reading) { hideSelMenu(); document.getElementById('excerpt-layer')?.remove(); }
+  try { window.MojuanNative?.setSelectionMenu?.(on); } catch { /* 非安卓壳环境 */ }
+  if (!state.settings.selectionMenu) hideSelMenu();
+}
+
+function chapterOf(node) {
+  return state.currentBook?.chapters[Number(node.dataset.chapterIndex)];
+}
+
+/** 把落在这一段上的划线画出来；后创建的覆盖先创建的。 */
+function paintMarks(node) {
+  const chapter = chapterOf(node);
+  if (!chapter) return;
+  const text = node.textContent;
+  const index = Number(node.dataset.blockIndex);
+  const hits = state.marks.filter((m) => m.style && m.chapterId === chapter.id && m.blockIndex === index)
+    .sort((a, b) => a.createdAt - b.createdAt);
+  const cuts = [...new Set([0, text.length, ...hits.flatMap((m) => [m.start, m.end])])]
+    .filter((n) => n >= 0 && n <= text.length).sort((a, b) => a - b);
+  const pieces = [];
+  for (let i = 0; i < cuts.length - 1; i += 1) {
+    const part = text.slice(cuts[i], cuts[i + 1]);
+    const mark = hits.filter((m) => m.start <= cuts[i] && m.end >= cuts[i + 1]).pop();
+    if (!mark) { pieces.push(part); continue; }
+    const span = document.createElement('span');
+    span.className = `um um-${mark.style}`;
+    span.style.setProperty('--um', mark.color);
+    span.dataset.markId = mark.id;
+    span.textContent = part;
+    pieces.push(span);
+  }
+  node.replaceChildren(...pieces);
+}
+
+function repaintMarks() {
+  el.readerScroll.querySelectorAll('.chapter-body > [data-block-index]:not(figure)').forEach(paintMarks);
+}
+
+function readSelection() {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+  const range = sel.getRangeAt(0);
+  const parts = [];
+  el.readerScroll.querySelectorAll('.chapter-body > [data-block-index]:not(figure)').forEach((node) => {
+    if (!range.intersectsNode(node)) return;
+    const length = node.textContent.length;
+    const offset = (container, at, fallback) => {
+      if (!node.contains(container)) return fallback;
+      const head = document.createRange();
+      head.selectNodeContents(node);
+      head.setEnd(container, at);
+      return head.toString().length;
+    };
+    const start = offset(range.startContainer, range.startOffset, 0);
+    const end = offset(range.endContainer, range.endOffset, length);
+    if (end > start) parts.push({ node, start, end, text: node.textContent.slice(start, end) });
+  });
+  if (!parts.length) return null;
+  return { rect: range.getBoundingClientRect(), parts, text: parts.map((p) => p.text).join('\n') };
+}
+
+function hideSelMenu() {
+  document.getElementById('sel-menu')?.remove();
+  selCtx = null;
+}
+
+function showSelMenu(rect, markId, picked) {
+  if (markId) {
+    const mark = state.marks.find((m) => m.id === markId);
+    if (!mark) return;
+    const ids = state.marks.filter((m) => m.group === mark.group).map((m) => m.id);
+    markPen.style = mark.style;
+    markPen.color = mark.color;
+    selCtx = { ids, parts: [], text: mark.fullText };
+  } else {
+    selCtx = { ids: [], parts: picked.parts, text: picked.text };
+  }
+  document.getElementById('sel-menu')?.remove();
+  const menu = document.createElement('div');
+  menu.id = 'sel-menu';
+  const row = (html) => { const d = document.createElement('div'); d.className = 'sel-row'; d.innerHTML = html; return d; };
+  menu.append(
+    row('<button data-act="note">笔记</button><button data-act="copy">复制</button><button data-act="share">分享</button><button data-act="delete">删除</button>'),
+    row(MARK_STYLES.map(([k, label]) => `<button data-style="${k}"><span class="um um-${k}">${label}</span></button>`).join('')),
+    row(MARK_COLORS.map((c) => `<button class="sel-dot" data-color="${c}" style="background:${c}" aria-label="颜色 ${c}"></button>`).join('')
+      + '<button data-act="custom">自定</button>'),
+  );
+  menu.style.setProperty('--um', markPen.color);
+  menu.addEventListener('pointerdown', (e) => { if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') e.preventDefault(); });
+  menu.addEventListener('click', onSelMenuClick);
+  el.readerView.append(menu);
+  const height = menu.offsetHeight;
+  let top = rect.bottom + 28;
+  if (top + height > window.innerHeight - 24) top = Math.max(48, rect.top - height - 16);
+  menu.style.top = `${top}px`;
+}
+
+/** 用当前笔形保存：新选区生成标记，已有标记则改样式。 */
+/** 新选区压到已有划线上时并成一条，原来的笔记带过来。 */
+async function mergeOverlaps(ctx) {
+  const book = state.currentBook;
+  const parts = ctx.parts.map((p) => ({
+    chapterId: chapterOf(p.node).id, chapterIndex: Number(p.node.dataset.chapterIndex),
+    blockIndex: Number(p.node.dataset.blockIndex), start: p.start, end: p.end,
+  }));
+  const same = (a, b) => a.chapterId === b.chapterId && a.blockIndex === b.blockIndex;
+  const groups = new Set(state.marks
+    .filter((m) => m.style && parts.some((p) => same(p, m) && m.start < p.end && m.end > p.start))
+    .map((m) => m.group));
+  if (!groups.size) return { parts, text: ctx.text, note: '' };
+  const old = state.marks.filter((m) => groups.has(m.group));
+  for (const m of old) {
+    const hit = parts.find((p) => same(p, m));
+    if (hit) { hit.start = Math.min(hit.start, m.start); hit.end = Math.max(hit.end, m.end); }
+    else parts.push({ chapterId: m.chapterId, chapterIndex: m.chapterIndex, blockIndex: m.blockIndex, start: m.start, end: m.end });
+    await db.deleteMark(m.id);
+  }
+  state.marks = state.marks.filter((m) => !groups.has(m.group));
+  parts.sort((a, b) => a.chapterIndex - b.chapterIndex || a.blockIndex - b.blockIndex);
+  const text = parts.map((p) => book.chapters[p.chapterIndex].blocks[p.blockIndex].text.slice(p.start, p.end)).join('\n');
+  return { parts, text, note: [...new Set(old.map((m) => m.note).filter(Boolean))].join('\n') };
+}
+
+/** 同一处文字上的所有笔记（划线的、书签的都算）。 */
+function relatedNotes(marks, targets) {
+  const hit = (m, t) => m.bookId === t.bookId && m.chapterId === t.chapterId && m.blockIndex === t.blockIndex
+    && (m.start === undefined || t.start === undefined || (m.start < t.end && m.end > t.start));
+  return [...new Set(marks.filter((m) => m.note && targets.some((t) => m.id === t.id || hit(m, t))).map((m) => m.note))].join('\n');
+}
+
+async function saveSelMarks(extra = {}) {
+  const ctx = selCtx;
+  if (!ctx) return;
+  const book = state.currentBook;
+  if (!ctx.ids.length) {
+    const group = uid('group');
+    const merged = await mergeOverlaps(ctx);
+    if (merged.note && extra.note === undefined) extra = { ...extra, note: merged.note };
+    for (const p of merged.parts) {
+      const mark = {
+        id: uid('mark'), group, bookId: book.id, chapterId: p.chapterId, chapterIndex: p.chapterIndex,
+        blockIndex: p.blockIndex, start: p.start, end: p.end,
+        snippet: merged.text.slice(0, 90), fullText: merged.text, bookTitle: book.title, createdAt: Date.now(),
+      };
+      state.marks.push(mark);
+      ctx.ids.push(mark.id);
+    }
+    window.getSelection().removeAllRanges();
+  }
+  try {
+    for (const mark of state.marks.filter((m) => ctx.ids.includes(m.id))) {
+      Object.assign(mark, { style: markPen.style, color: markPen.color }, extra);
+      await db.putMark(mark);
+    }
+  } catch { showToast('划线保存失败，请重试'); }
+  repaintMarks();
+}
+
+async function onSelMenuClick(event) {
+  event.stopPropagation();
+  const button = event.target.closest('button');
+  if (!button || !selCtx) return;
+  const menu = document.getElementById('sel-menu');
+  const { act, style, color } = button.dataset;
+  if (style || color) {
+    if (style) markPen.style = style;
+    if (color) markPen.color = color;
+    menu.style.setProperty('--um', markPen.color);
+    await saveSelMarks();
+  } else if (act === 'copy') {
+    const { text } = selCtx;
+    if (window.MojuanNative?.copyText) window.MojuanNative.copyText(text);
+    else await navigator.clipboard.writeText(text);
+    showToast('已复制');
+    window.getSelection().removeAllRanges();
+    hideSelMenu();
+  } else if (act === 'delete') {
+    const ids = selCtx.ids.slice();
+    hideSelMenu();
+    window.getSelection().removeAllRanges();
+    for (const id of ids) await db.deleteMark(id);
+    state.marks = state.marks.filter((m) => !ids.includes(m.id));
+    repaintMarks();
+  } else if (act === 'note') {
+    const old = state.marks.find((m) => m.id === selCtx.ids[0])?.note || '';
+    await saveSelMarks();
+    menu.innerHTML = '<textarea rows="3" placeholder="写点想法"></textarea><div class="sel-row"><button data-act="note-save">保存笔记</button></div>';
+    menu.querySelector('textarea').value = old;
+    menu.style.top = '18%';
+    menu.querySelector('textarea').focus();
+  } else if (act === 'note-save') {
+    await saveSelMarks({ note: menu.querySelector('textarea').value.trim(), noteUpdatedAt: Date.now() });
+    hideSelMenu();
+    showToast('笔记已保存，可在书签面板查看');
+  } else if (act === 'custom') {
+    if (menu.querySelector('input')) return;
+    const box = document.createElement('div');
+    const rgb = [1, 3, 5].map((i) => parseInt(markPen.color.slice(i, i + 2), 16));
+    box.innerHTML = ['红', '绿', '蓝'].map((n, i) => `<label class="sel-row">${n}<input type="range" min="0" max="255" value="${rgb[i]}"></label>`).join('');
+    const inputs = [...box.querySelectorAll('input')];
+    const current = () => `#${inputs.map((x) => Number(x.value).toString(16).padStart(2, '0')).join('')}`;
+    box.addEventListener('input', () => menu.style.setProperty('--um', current()));
+    box.addEventListener('change', () => { markPen.color = current(); saveSelMarks(); });
+    menu.append(box);
+    menu.style.top = '18%';
+  } else if (act === 'share') {
+    const { text, ids, parts } = selCtx;
+    const targets = ids.length ? state.marks.filter((m) => ids.includes(m.id)) : parts.map((p) => ({
+      bookId: state.currentBook.id, chapterId: chapterOf(p.node).id,
+      blockIndex: Number(p.node.dataset.blockIndex), start: p.start, end: p.end,
+    }));
+    const note = relatedNotes(state.marks, targets);
+    hideSelMenu();
+    window.getSelection().removeAllRanges();
+    openShareView({ text, title: state.currentBook.title, mark: { note } });
+  }
+}
+
+/** 把全部内容画成一张或多张卡片图片，长文自动分页。 */
+function renderShareImages({ text, note, title }) {
+  const width = 1080;
+  const pageHeight = 3600;
+  const probe = document.createElement('canvas').getContext('2d');
+  const rows = [];
+  const add = (value, size, color, indent, gap) => {
+    probe.font = `${size}px serif`;
+    let line = '';
+    let x = 90 + indent;
+    for (const ch of value) {
+      if (probe.measureText(line + ch).width > width - 90 - x && line) {
+        rows.push({ text: line, size, color, x, height: Math.round(size * 1.7) });
+        line = '';
+        x = 90;
+      }
+      line += ch;
+    }
+    rows.push({ text: line, size, color, x, height: Math.round(size * 1.7) + gap });
+  };
+  const paragraphs = (value) => String(value).split('\n').map((l) => l.trim()).filter(Boolean);
+  add(`摘录于 ${new Date().toLocaleDateString('zh-CN')}`, 28, '#6b5d50', 0, 30);
+  for (const p of paragraphs(text)) add(p, 40, '#2c2620', 80, 24);
+  if (note) {
+    add('笔记', 34, '#9a5b2e', 0, 10);
+    for (const p of paragraphs(note)) add(p, 36, '#5a4636', 0, 18);
+  }
+  add(`——《${title}》`, 30, '#6b5d50', 0, 0);
+  const pages = [[]];
+  let used = 180;
+  for (const row of rows) {
+    if (used + row.height > pageHeight) { pages.push([]); used = 180; }
+    pages[pages.length - 1].push(row);
+    used += row.height;
+  }
+  return pages.map((page, index) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = 180 + page.reduce((sum, r) => sum + r.height, 0);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#f5e6d6';
+    ctx.fillRect(0, 0, width, canvas.height);
+    ctx.textBaseline = 'top';
+    let y = 90;
+    for (const row of page) {
+      ctx.font = `${row.size}px serif`;
+      ctx.fillStyle = row.color;
+      ctx.fillText(row.text, row.x, y);
+      y += row.height;
+    }
+    if (pages.length > 1) {
+      ctx.font = '26px serif';
+      ctx.fillStyle = '#6b5d50';
+      ctx.fillText(`${index + 1} / ${pages.length}`, width - 170, canvas.height - 60);
+    }
+    return canvas.toDataURL('image/png');
+  });
+}
+
+let selTimer = 0;
+document.addEventListener('selectionchange', () => {
+  window.clearTimeout(selTimer);
+  selTimer = window.setTimeout(() => {
+    if (!state.settings.selectionMenu || !state.currentBook || state.activePanel) return;
+    const picked = readSelection();
+    if (picked) showSelMenu(picked.rect, null, picked);
+    else if (selCtx && !selCtx.ids.length) hideSelMenu();
+  }, 350);
+});
+document.addEventListener('focusin', () => syncSelectionMenu());
+document.addEventListener('focusout', () => window.setTimeout(() => syncSelectionMenu(), 0));
+document.getElementById('reader-scroll')?.addEventListener('scroll', () => { if (selCtx && !document.querySelector('#sel-menu textarea')) hideSelMenu(); }, { passive: true });
+document.getElementById('selection-menu-switch').addEventListener('click', () => updateSetting({ selectionMenu: !state.settings.selectionMenu }));
+
+/* -------------------------------------------------------------------------- */
+/* 内置书与「总书记」                                                           */
+/* -------------------------------------------------------------------------- */
+const BUILTIN_NAME = '毛泽东选集（1-7卷，包括后续两卷静火版）.epub';
+
+async function seedBuiltinBook(books) {
+  if (await db.getMeta('seededBuiltinMao')) return books;
+  try {
+    const response = await fetch('./assets/builtin/mao.epub');
+    if (!response.ok) throw new Error(`内置书读取失败 ${response.status}`);
+    showToast('正在载入内置书籍…');
+    const book = await parseBookFile(new File([await response.arrayBuffer()], BUILTIN_NAME, { type: 'application/epub+zip' }));
+    await db.putBook(book);
+    // 旧示例书换掉；它的笔记保留
+    const old = books.find((b) => b.id === 'sample-mist-harbor');
+    if (old) await fillFullText(old, await db.getMarks(old.id));
+    if (old) await db.deleteBook(old.id, { keepMarks: true, bookTitle: old.title });
+    await db.setMeta('seededBuiltinMao', true);
+    return [...books.filter((b) => b.id !== old?.id), book];
+  } catch (error) {
+    console.error(error);
+    showToast('内置书籍载入失败，下次启动会重试');
+    return books;
+  }
+}
+
+function deleteHint() {
+  return state.settings.notesFollowDelete
+    ? '这本书的阅读进度、笔记和书签也会一起清除。'
+    : '阅读进度会清除，笔记和书签保留在「总书记」。';
+}
+
+/** 旧版书签只存了前 90 字：书还在时按段落位置补成完整原文。 */
+async function fillFullText(book, marks) {
+  for (const mark of marks) {
+    if (mark.fullText || mark.bookId !== book.id) continue;
+    const block = book.chapters.find((c) => c.id === mark.chapterId)?.blocks[mark.blockIndex];
+    if (!block?.text || block.type === 'img') continue;
+    mark.fullText = block.text;
+    await db.putMark(mark);
+  }
+}
+
+async function removeBook(book) {
+  if (!state.settings.notesFollowDelete) await fillFullText(book, await db.getMarks(book.id));
+  return db.deleteBook(book.id, { keepMarks: !state.settings.notesFollowDelete, bookTitle: book.title });
+}
+
+function oneMarkPerGroup(marks) {
+  const seen = new Set();
+  return [...marks].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    .filter((m) => { const key = m.group || m.id; if (seen.has(key)) return false; seen.add(key); return true; });
+}
+
+function groupOf(mark) {
+  return mark.group ? state.marks.filter((m) => m.group === mark.group) : [mark];
+}
+
+/** 按原文分段排版，不挤成一团。 */
+function appendParagraphs(container, text) {
+  for (const line of String(text).split('\n')) {
+    if (!line.trim()) continue;
+    const p = document.createElement('p');
+    p.className = 'note-para';
+    p.textContent = line.trim();
+    container.append(p);
+  }
+  return container;
+}
+
+/** 完整内容页：可滚动查看全部，再分享或复制。 */
+function openShareView(row) {
+  const plain = [
+    ...row.text.split('\n').filter((l) => l.trim()).map((l) => `　　${l.trim()}`),
+    row.mark.note ? `\n【笔记】\n${row.mark.note}` : '',
+    `\n——《${row.title}》`,
+  ].filter(Boolean).join('\n');
+  const view = document.createElement('div');
+  view.id = 'share-view';
+  view.innerHTML = '<div class="share-bar"><button data-go="close">关闭</button><button data-go="copy">复制全部</button><button data-go="send">分享</button></div><div class="share-body"></div>';
+  const body = view.querySelector('.share-body');
+  appendParagraphs(body, row.text);
+  if (row.mark.note) {
+    const title = document.createElement('h3');
+    title.textContent = '笔记';
+    body.append(title);
+    appendParagraphs(body, row.mark.note);
+  }
+  const source = document.createElement('p');
+  source.className = 'share-source';
+  source.textContent = `《${row.title}》`;
+  body.append(source);
+  const copy = async () => {
+    if (window.MojuanNative?.copyText) window.MojuanNative.copyText(plain);
+    else await navigator.clipboard.writeText(plain);
+    showToast('已复制全部内容');
+  };
+  view.addEventListener('click', async (event) => {
+    const go = event.target.dataset.go;
+    if (go === 'close') { view.remove(); applyThemeForContext(); }
+    if (go === 'copy') await copy();
+    if (go !== 'send') return;
+    showToast('正在生成图片…');
+    const urls = renderShareImages({ text: row.text, note: row.mark.note, title: row.title });
+    if (window.MojuanNative?.shareImages) {
+      window.MojuanNative.shareImages(JSON.stringify(urls.map((u) => u.split(',')[1])));
+    } else {
+      urls.forEach((url, i) => {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `excerpt-${i + 1}.png`;
+        a.click();
+      });
+    }
+  });
+  document.body.append(view);
+  // 浅色页面配深色状态栏图标
+  nativeBridge('setTheme', '#f5f1e8', false);
+}
+
+let allMarks = [];
+const NOTES_PAGE = 100;
+let notesShown = NOTES_PAGE;
+
+async function loadAllNotes() {
+  allMarks = await db.getAllMarks().catch(() => []);
+  for (const book of state.books) await fillFullText(book, allMarks).catch(() => {});
+  notesShown = NOTES_PAGE;
+  renderAllNotes();
+}
+
+function renderAllNotes() {
+  const list = document.getElementById('notes-list');
+  const query = document.getElementById('notes-search').value.trim().toLowerCase();
+  const rows = oneMarkPerGroup(allMarks).map((mark) => {
+    const book = state.books.find((b) => b.id === mark.bookId);
+    return {
+      mark,
+      book,
+      title: book?.title || `${mark.bookTitle || '未知书籍'}（已删除）`,
+      text: mark.fullText || mark.snippet || '',
+    };
+  }).filter((r) => `${r.title}\n${r.text}\n${r.mark.note || ''}`.toLowerCase().includes(query));
+  const make = (tag, className, text) => {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  };
+  list.replaceChildren();
+  if (!rows.length) list.append(make('p', 'settings-footnote', query ? '没有找到匹配的笔记' : '还没有笔记或书签'));
+  for (const row of rows.slice(0, notesShown)) {
+    const item = make('div', 'note-card');
+    const kind = row.mark.note ? '笔记' : row.mark.style ? '划线' : '书签';
+    item.append(
+      make('div', 'note-card-meta', `${kind} · 《${row.title}》 · ${new Date(row.mark.createdAt).toLocaleDateString('zh-CN')}`),
+      appendParagraphs(make('div', 'note-card-text'), row.text),
+    );
+    if (!row.mark.fullText && !row.book && row.text.length >= 90) item.append(make('div', 'note-card-meta', '旧书签，删书前只保存了前 90 字'));
+    if (row.mark.note) item.append(make('div', 'note-card-note', row.mark.note));
+    const actions = make('div', 'note-card-actions');
+    if (row.book) {
+      const jump = make('button', '', '打开原文');
+      jump.addEventListener('click', async () => {
+        closeSettingsSubpage({ restoreFocus: false, instant: true });
+        await openBook(row.book.id);
+        const found = state.currentBook?.chapters.findIndex((c) => c.id === row.mark.chapterId);
+        if (found >= 0) renderChapter(found, { highlightBlock: row.mark.blockIndex });
+      });
+      actions.append(jump);
+    }
+    const del = make('button', '', '删除');
+    del.addEventListener('click', async () => {
+      if (!window.confirm('删除这条记录？')) return;
+      const ids = allMarks.filter((m) => m.id === row.mark.id || (row.mark.group && m.group === row.mark.group)).map((m) => m.id);
+      for (const i of ids) await db.deleteMark(i);
+      allMarks = allMarks.filter((m) => !ids.includes(m.id));
+      renderAllNotes();
+    });
+    const share = make('button', '', '分享');
+    share.addEventListener('click', () => openShareView({
+      ...row, mark: { ...row.mark, note: relatedNotes(allMarks, allMarks.filter((m) => m.id === row.mark.id || (row.mark.group && m.group === row.mark.group))) },
+    }));
+    actions.append(del, share);
+    item.append(actions);
+    list.append(item);
+  }
+  if (rows.length > notesShown) {
+    const more = make('button', 'note-more', `显示更多（还有 ${rows.length - notesShown} 条）`);
+    more.addEventListener('click', () => { notesShown += NOTES_PAGE; renderAllNotes(); });
+    list.append(more);
+  }
+}
+
+document.getElementById('notes-follow-switch').addEventListener('click', () => updateSetting({ notesFollowDelete: !state.settings.notesFollowDelete }));
+document.getElementById('notes-search').addEventListener('input', () => { notesShown = NOTES_PAGE; renderAllNotes(); });
 
 init();

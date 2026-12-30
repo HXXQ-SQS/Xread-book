@@ -2,7 +2,7 @@
  * 格式适配层公共工具。
  *
  * 本目录不含任何格式解析器：解析全部由 src/vendor/ 下的开源库完成，
- * 这里只负责把开源库的输出（HTML / 文本 / 图片）转换成墨卷阅读的书籍对象，
+ * 这里只负责把开源库的输出（HTML / 文本 / 图片）转换成X阅读器的书籍对象，
  * 并沿用 EPUB 已有的「受控 DOM 块」安全渲染策略。
  */
 import { uid, cleanTitleFromFile, countChars } from '../parsers.js';
@@ -41,7 +41,7 @@ export function textToBlocks(text) {
 }
 
 /**
- * 把 HTML 字符串重建为墨卷受控块。脚本、样式、导航与外部资源一律不进入阅读页。
+ * 把 HTML 字符串重建为X阅读器受控块。脚本、样式、导航与外部资源一律不进入阅读页。
  * @param {string} html
  * @param {(src: string) => Promise<string|null>} [imageSrc] 把图片引用解析为本地 data URL
  */
