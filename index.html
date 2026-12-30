@@ -6,7 +6,7 @@
   <meta name="description" content="X —— 本地优先的轻量小说阅读器，支持 TXT / EPUB / PDF / DOCX / MOBI 等多种格式、目录、搜索、书签与个性化排版。">
   <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-  <title>X · 把喜欢的文字留在这里</title>
+  <title>X阅读器 · 把喜欢的文字留在这里</title>
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
@@ -33,6 +33,7 @@
     <symbol id="i-edit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4Zm10-14 4 4"/></g></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C9.8 4.8 6.8 4.2 4 4.5v13c2.8-.3 5.8.3 8 2 2.2-1.7 5.2-2.3 8-2v-13c-2.8-.3-5.8.3-8 2Zm0 0v13"/></g></symbol>
     <symbol id="i-chevron-right" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></g></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></g></symbol>
     <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></g></symbol>
     <symbol id="i-palette" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.8 2-1.9 0-.8-.6-1.4-.6-2.2 0-1 .8-1.9 1.9-1.9h1.8A3.9 3.9 0 0 0 21 11c0-4.4-4-8-9-8Z"/><circle cx="7.5" cy="11.5" r=".9" fill="currentColor" stroke="none"/><circle cx="10" cy="7.5" r=".9" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7.2" r=".9" fill="currentColor" stroke="none"/><circle cx="17.4" cy="10.4" r=".9" fill="currentColor" stroke="none"/></g></symbol>
     <symbol id="i-layout" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></g></symbol>
@@ -40,16 +41,18 @@
     <symbol id="i-transfer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></g></symbol>
     <symbol id="i-app" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="m12 8.2 1.1 2.5 2.7.3-2 1.8.6 2.7-2.4-1.4-2.4 1.4.6-2.7-2-1.8 2.7-.3L12 8.2Z" fill="currentColor" stroke="none"/></g></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.3 4.3L19 7"/></g></symbol>
-    <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 2.8v2.1M12 19.1v2.1M21.2 12h-2.1M4.9 12H2.8M18.5 5.5l-1.5 1.5M7 17l-1.5 1.5M18.5 18.5 17 17M7 7 5.5 5.5"/></g></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 6.5h4.4M13.1 6.5h7.4M3.5 12h7.6M16.3 12h4.2M3.5 17.5h2.1M10.8 17.5h9.7"/><circle cx="10.5" cy="6.5" r="2.4"/><circle cx="13.7" cy="12" r="2.4"/><circle cx="8.2" cy="17.5" r="2.4"/></g></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.4A8.4 8.4 0 0 1 9.6 4 8.4 8.4 0 1 0 20 14.4Z"/></g></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M21.4 12h-2.2M4.8 12H2.6M18.6 5.4l-1.6 1.6M7 17l-1.6 1.6M18.6 18.6 17 17M7 7 5.4 5.4"/></g></symbol>
   </svg>
 
   <div id="app">
     <section id="library-view" class="library-view" aria-label="X 书库">
       <header class="library-header">
-        <div class="brand" aria-label="X">
+        <div class="brand" aria-label="X阅读器">
           <svg class="brand-mark"><use href="#i-logo"/></svg>
           <span class="brand-text">
-            <strong>X</strong>
+            <strong>X阅读器</strong>
             <small>MOJUAN READER</small>
           </span>
         </div>
@@ -171,6 +174,13 @@
               <span class="settings-row-icon settings-icon-formats" aria-hidden="true"><svg class="icon"><use href="#i-list"/></svg></span>
               <span class="settings-row-label">支持格式</span>
               <span class="settings-row-value" id="settings-root-value-formats">14 类已接入</span>
+              <svg class="icon settings-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            </button>
+          </div>
+          <div class="settings-group">
+            <button class="settings-row" type="button" data-settings-page="notes">
+              <span class="settings-row-icon settings-icon-formats" aria-hidden="true"><svg class="icon"><use href="#i-bookmark"/></svg></span>
+              <span class="settings-row-label">总书记</span>
               <svg class="icon settings-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
             </button>
           </div>
@@ -358,6 +368,27 @@
       </section>
 
 
+      <section class="settings-subpage" data-settings-panel="notes" aria-hidden="true" hidden>
+        <header class="settings-navbar">
+          <button class="settings-back" type="button" data-settings-back aria-label="返回设置">
+            <svg class="icon settings-back-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            <span>设置</span>
+          </button>
+          <h1 class="settings-navbar-title">总书记</h1>
+          <span class="settings-navbar-spacer" aria-hidden="true"></span>
+        </header>
+        <div class="settings-page-scroll">
+          <div class="settings-group">
+            <div class="notes-row">
+              <span>笔记跟随书籍一并删除</span>
+              <button id="notes-follow-switch" class="switch on" type="button" role="switch" aria-checked="true" aria-label="笔记跟随书籍一并删除"><span></span></button>
+            </div>
+          </div>
+          <input id="notes-search" class="notes-search" type="search" placeholder="搜索笔记" aria-label="搜索笔记">
+          <div id="notes-list"></div>
+        </div>
+      </section>
+
       <section class="settings-subpage" data-settings-panel="formats" aria-hidden="true" hidden>
         <header class="settings-navbar">
           <button class="settings-back" type="button" data-settings-back aria-label="返回设置">
@@ -430,17 +461,11 @@
           <span id="reader-top-progress" class="reader-top-progress"></span>
         </div>
         <div class="reader-actions">
-          <button class="icon-btn" type="button" data-panel="toc" aria-label="目录" title="目录">
-            <svg class="icon"><use href="#i-list"/></svg>
-          </button>
-          <button class="icon-btn" type="button" data-panel="search" aria-label="搜索全书" title="搜索全书 (Ctrl+F)">
-            <svg class="icon"><use href="#i-search"/></svg>
-          </button>
           <button class="icon-btn" type="button" data-panel="marks" aria-label="书签" title="书签">
             <svg class="icon"><use href="#i-bookmark"/></svg>
           </button>
-          <button class="icon-btn settings-btn" type="button" data-panel="settings" aria-label="阅读设置" title="阅读设置">
-            <svg class="icon"><use href="#i-gear"/></svg>
+          <button class="icon-btn" type="button" data-panel="search" aria-label="搜索全书" title="搜索全书 (Ctrl+F)">
+            <svg class="icon"><use href="#i-search"/></svg>
           </button>
         </div>
       </header>
@@ -473,13 +498,31 @@
 
       <footer class="reader-footer">
         <div class="footer-progress">
-          <span id="chapter-position">1 / 1 章</span>
+          <button id="prev-chapter-btn" class="icon-btn chapter-arrow" type="button" aria-label="上一章" title="上一章">
+            <svg class="icon"><use href="#i-chevron-left"/></svg>
+          </button>
           <div class="progress-track" role="progressbar" aria-label="全书阅读进度，可拖动调节" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="book-progress-track">
             <div id="book-progress-bar" class="progress-fill"></div>
             <div id="book-progress-thumb" class="progress-thumb" aria-hidden="true"></div>
           </div>
-          <span id="book-percent">0%</span>
+          <button id="next-chapter-btn" class="icon-btn chapter-arrow" type="button" aria-label="下一章" title="下一章">
+            <svg class="icon"><use href="#i-chevron-right"/></svg>
+          </button>
         </div>
+        <div class="footer-tools">
+          <button class="icon-btn" type="button" data-panel="toc" aria-label="目录" title="目录">
+            <svg class="icon"><use href="#i-list"/></svg>
+          </button>
+          <button id="day-night-btn" class="icon-btn" type="button" aria-label="日/月模式切换" title="日/月模式切换">
+            <svg class="icon"><use href="#i-moon"/></svg>
+          </button>
+          <button class="icon-btn settings-btn" type="button" data-panel="settings" aria-label="阅读设置" title="阅读设置">
+            <svg class="icon"><use href="#i-gear"/></svg>
+          </button>
+        </div>
+        <span id="chapter-position" hidden></span>
+        <span id="book-percent" hidden></span>
+        <div class="system-nav-space" aria-hidden="true"></div>
       </footer>
 
       <div id="sheet-backdrop" class="sheet-backdrop" hidden></div>
@@ -530,88 +573,104 @@
         </div>
       </aside>
 
-      <aside id="panel-settings" class="sheet sheet-right" aria-label="阅读设置" aria-hidden="true">
-        <div class="sheet-head">
-          <div><h2>阅读设置</h2><p class="sheet-subtitle">调成眼睛最舒服的样子</p></div>
-          <button class="icon-btn sheet-close" type="button" data-close-panel aria-label="关闭设置">
-            <svg class="icon"><use href="#i-close"/></svg>
-          </button>
-        </div>
-        <div class="sheet-body">
-          <div class="setting-group">
-            <div class="setting-label">翻页方式</div>
-            <div id="turn-options" class="segmented" role="group" aria-label="翻页方式">
-              <button type="button" data-turn-choice="vertical">上下</button>
-              <button type="button" data-turn-choice="horizontal">左右</button>
-              <button type="button" data-turn-choice="landscape">横屏</button>
+      <aside id="panel-settings" class="sheet sheet-golden" aria-label="阅读设置" aria-hidden="true">
+        <div class="golden-box">
+          <div class="settings-face" data-face="main">
+            <div class="slider-line">
+              <svg class="line-icon"><use href="#i-moon"/></svg>
+              <input id="brightness-range" type="range" min="25" max="100" step="1" value="100" aria-label="亮度">
+              <svg class="line-icon"><use href="#i-sun"/></svg>
             </div>
-            <div id="landscape-layout-row" class="setting-subgroup" hidden>
-              <div class="setting-label">横屏方式</div>
-              <div id="landscape-layout-options" class="segmented" role="group" aria-label="横屏方式">
-                <button type="button" data-landscape-layout-choice="vertical">上下</button>
-                <button type="button" data-landscape-layout-choice="horizontal">左右</button>
+            <div class="slider-line">
+              <button id="font-minus-btn" class="text-btn" type="button" aria-label="缩小字号">A−</button>
+              <input id="font-size-range" type="range" min="16" max="30" step="1" value="19" aria-label="字体大小">
+              <button id="font-plus-btn" class="text-btn" type="button" aria-label="放大字号">A+</button>
+            </div>
+            <div id="theme-options" class="swatch-row" role="group" aria-label="背景">
+              <button class="theme-swatch theme-paper" type="button" data-theme-choice="paper" aria-label="纸白"></button>
+              <button class="theme-swatch theme-sepia" type="button" data-theme-choice="sepia" aria-label="米黄"></button>
+              <button class="theme-swatch theme-mint" type="button" data-theme-choice="mint" aria-label="青瓷"></button>
+              <button class="theme-swatch theme-night" type="button" data-theme-choice="night" aria-label="夜幕"></button>
+            </div>
+            <div class="turn-row">
+              <button id="turn-vertical" class="radio-choice" type="button" data-turn-choice="vertical" aria-pressed="true"><span class="radio-dot"></span>上下滚动</button>
+              <button id="turn-landscape" class="radio-choice" type="button" data-turn-choice="landscape" aria-pressed="false"><span class="radio-dot"></span>横屏</button>
+              <div class="face-switch">
+                <button class="face-btn" type="button" data-face-btn="typeset">排版设置</button>
+                <button class="face-btn" type="button" data-face-btn="more">更多设置</button>
               </div>
             </div>
-            <div class="setting-hint">上下：连续滚动 · 左右：横滑分页 · 横屏：锁定横屏，可选上下或左右</div>
           </div>
 
-          <div class="setting-group">
-            <div class="setting-label">纸色</div>
-            <div id="theme-options" class="theme-options" role="group" aria-label="背景主题">
-              <button class="theme-swatch theme-paper" type="button" data-theme-choice="paper" aria-label="纸白"><span>纸白</span></button>
-              <button class="theme-swatch theme-sepia" type="button" data-theme-choice="sepia" aria-label="米黄"><span>米黄</span></button>
-              <button class="theme-swatch theme-mint" type="button" data-theme-choice="mint" aria-label="青瓷"><span>青瓷</span></button>
-              <button class="theme-swatch theme-night" type="button" data-theme-choice="night" aria-label="夜幕"><span>夜幕</span></button>
+          <div class="settings-face" data-face="typeset" hidden>
+            <div class="face-head">
+              <button class="icon-btn face-back" type="button" data-face-back aria-label="返回">
+                <svg class="icon"><use href="#i-arrow-left"/></svg>
+              </button>
             </div>
-          </div>
-
-          <div class="setting-group">
-            <div class="setting-label">字体</div>
-            <div id="font-options" class="segmented" role="group" aria-label="正文字体">
-              <button type="button" data-font-choice="serif">宋体</button>
-              <button type="button" data-font-choice="sans">黑体</button>
-              <button type="button" data-font-choice="kai">楷体</button>
+            <div class="face-row">
+              <span>字体</span>
+              <button id="font-cycle" class="value-btn" type="button">系统默认</button>
             </div>
-          </div>
-
-          <div class="setting-group">
-            <div class="setting-label">字号</div>
-            <label class="range-row">
-              <span>文字大小</span>
-              <input id="font-size-range" type="range" min="16" max="30" step="1" value="19">
-              <output id="font-size-value" for="font-size-range">19px</output>
-            </label>
-            <label class="range-row">
+            <div class="face-row">
               <span>行间距</span>
-              <input id="line-height-range" type="range" min="15" max="22" step="1" value="19">
-              <output id="line-height-value" for="line-height-range">1.9</output>
-            </label>
-            <label class="range-row">
+              <input id="line-height-range" type="range" min="15" max="22" step="1" value="19" aria-label="行间距">
+            </div>
+            <div class="face-row">
               <span>段间距</span>
-              <input id="para-gap-range" type="range" min="5" max="18" step="1" value="10">
-              <output id="para-gap-value" for="para-gap-range">1.0em</output>
-            </label>
-            <label class="range-row">
-              <span>页宽</span>
-              <input id="page-width-range" type="range" min="240" max="860" step="10" value="680">
-              <output id="page-width-value" for="page-width-range">680px</output>
-            </label>
+              <input id="para-gap-range" type="range" min="5" max="18" step="1" value="10" aria-label="段间距">
+            </div>
+            <div class="face-row">
+              <span>首行缩进</span>
+              <div id="indent-stepper" class="stepper">
+                <button type="button" data-indent-step="-1" aria-label="减少缩进">−</button>
+                <span id="indent-value">2</span>
+                <button type="button" data-indent-step="1" aria-label="增加缩进">+</button>
+              </div>
+              <button id="indent-switch" class="switch on" type="button" role="switch" aria-checked="true" aria-label="首行缩进"><span></span></button>
+            </div>
+            <div id="align-options" class="align-row" role="group" aria-label="对齐">
+              <button class="align-btn" type="button" data-align-choice="left" aria-label="左对齐" aria-pressed="false">
+                <svg viewBox="0 0 32 24"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h24M4 11h16M4 17h22M4 22h12"/></g></svg>
+              </button>
+              <button class="align-btn" type="button" data-align-choice="center" aria-label="居中" aria-pressed="false">
+                <svg viewBox="0 0 32 24"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h24M8 11h16M5 17h22M10 22h12"/></g></svg>
+              </button>
+              <button class="align-btn" type="button" data-align-choice="right" aria-label="右对齐" aria-pressed="false">
+                <svg viewBox="0 0 32 24"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h24M12 11h16M6 17h22M16 22h12"/></g></svg>
+              </button>
+              <button class="align-btn active" type="button" data-align-choice="justify" aria-label="两边对齐" aria-pressed="true">
+                <svg viewBox="0 0 32 24"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h24M4 11h24M4 17h24M4 22h24"/></g></svg>
+              </button>
+            </div>
           </div>
 
-          <div class="setting-group">
-            <div class="setting-label">亮度</div>
-            <label class="range-row">
-              <span>屏幕亮度</span>
-              <input id="brightness-range" type="range" min="25" max="100" step="1" value="100">
-              <output id="brightness-value" for="brightness-range">100%</output>
-            </label>
-          </div>
-
-          <div class="setting-tip">
-            <span class="tip-dot"></span>
-            拖动调整数值，松手后排版生效；设置自动保存在本机
+          <div class="settings-face" data-face="more" hidden>
+            <div class="face-head">
+              <button class="icon-btn face-back" type="button" data-face-back aria-label="返回">
+                <svg class="icon"><use href="#i-arrow-left"/></svg>
+              </button>
+            </div>
+            <div class="face-row">
+              <span>音量键翻页</span>
+              <button id="volume-turn-switch" class="switch on" type="button" role="switch" aria-checked="true" aria-label="音量键翻页"><span></span></button>
+            </div>
+            <div class="face-row">
+              <span>划线书摘菜单</span>
+              <button id="selection-menu-switch" class="switch" type="button" role="switch" aria-checked="false" aria-label="划线书摘菜单"><span></span></button>
+            </div>
+            <div class="face-row">
+              <span>锁屏时间</span>
+              <button id="screen-timeout-cycle" class="value-btn" type="button">系统默认</button>
+            </div>
           </div>
         </div>
+        <output id="font-size-value" hidden></output>
+        <output id="line-height-value" hidden></output>
+        <output id="para-gap-value" hidden></output>
+        <output id="page-width-value" hidden></output>
+        <output id="brightness-value" hidden></output>
+        <input id="page-width-range" type="range" min="240" max="860" step="10" value="680" hidden>
       </aside>
     </section>
 

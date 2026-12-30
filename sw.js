@@ -1,6 +1,6 @@
-/* 墨卷阅读 · Service Worker（离线缓存核心页面） */
+/* X阅读器 · Service Worker（离线缓存核心页面） */
 
-const CACHE_NAME = 'mojuan-reader-v24';
+const CACHE_NAME = 'mojuan-reader-v25';
 const CORE_ASSETS = [
   './',
   './index.html',

@@ -1,6 +1,6 @@
 {
-  "name": "X",
-  "short_name": "X",
+  "name": "X阅读器",
+  "short_name": "X阅读器",
   "description": "本地优先的轻量小说阅读器，支持 TXT / EPUB、目录、搜索、书签与个性化排版。",
   "lang": "zh-CN",
   "id": "./",

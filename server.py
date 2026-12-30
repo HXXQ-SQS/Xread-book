@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""墨卷阅读 · 本地静态服务器（仅监听 127.0.0.1）。
+"""X阅读器 · 本地静态服务器（仅监听 127.0.0.1）。
 
 用法：
   python server.py                 # 启动服务，手动打开浏览器
@@ -92,7 +92,7 @@ def open_app_window(url: str) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="墨卷阅读本地服务")
+    parser = argparse.ArgumentParser(description="X阅读器本地服务")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"监听端口（默认 {DEFAULT_PORT}）")
     parser.add_argument("--open", action="store_true", help="启动后打开独立的浏览器应用窗口")
     parser.add_argument("--host", default="127.0.0.1", help="监听地址（建议保持 127.0.0.1）")
@@ -108,7 +108,7 @@ def main() -> int:
         return 1
 
     url = f"http://{args.host}:{args.port}/"
-    print("墨卷阅读 已启动")
+    print("X阅读器 已启动")
     print(f"  地址：{url}")
     print("  关闭这个窗口即可停止本地服务。")
     print("  书籍与进度保存在当前浏览器配置中，不会上传到网络。")
@@ -120,7 +120,7 @@ def main() -> int:
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\n墨卷阅读已停止。")
+        print("\nX阅读器已停止。")
     finally:
         server.server_close()
     return 0
